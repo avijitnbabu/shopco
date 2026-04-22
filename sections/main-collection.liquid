@@ -1,0 +1,850 @@
+<script
+  src="{{ 'results-list.js' | asset_url }}"
+  type="module"
+  fetchpriority="low"
+></script>
+
+{% javascript %}
+  const url = new URL(window.location.href);
+  if (url.hash) {
+    document.addEventListener(
+      'DOMContentLoaded',
+      () => {
+        const card = document.getElementById(url.hash.slice(1));
+        if (card) {
+          card.scrollIntoView({ behavior: 'instant' });
+        }
+      },
+      { once: true }
+    );
+  }
+{% endjavascript %}
+
+{% comment %} We always render this full-width, as the child blocks have width: page/full settings {% endcomment %}
+<div class="section-background color-{{ section.settings.color_scheme }}"></div>
+<results-list
+  class="section product-grid-container color-{{ section.settings.color_scheme }}"
+  style="--padding-block-start: {{ section.settings.padding-block-start }}px; --padding-block-end: {{ section.settings.padding-block-end }}px;"
+  section-id="{{ section.id }}"
+  infinite-scroll="{{ section.settings.enable_infinite_scroll }}"
+>
+  {% render 'skip-to-content-link', href: '#ResultsList', text: 'accessibility.skip_to_results_list' %}
+
+  {% comment %} Breadcrumb — inside the section, spans full width above the filter+grid columns {% endcomment %}
+  <div class="collection-breadcrumb-wrapper">
+    <nav class="collection-breadcrumb" aria-label="Breadcrumb">
+      <ol class="breadcrumb__list">
+        <li class="breadcrumb__item">
+          <a href="{{ routes.root_url }}" class="breadcrumb__link">Home</a>
+        </li>
+        {% if collection.handle != blank %}
+          <li class="breadcrumb__item" aria-hidden="true">
+            <span class="breadcrumb__separator">›</span>
+          </li>
+          <li class="breadcrumb__item" aria-current="page">
+            <span class="breadcrumb__current">{{ collection.title }}</span>
+          </li>
+        {% endif %}
+      </ol>
+    </nav>
+  </div>
+
+  <div
+    class="collection-wrapper grid gap-style{% if section.settings.product_grid_width == 'full-width' %} collection-wrapper--grid-full-width{% endif %}"
+  >
+    {% content_for 'block',
+      type: 'filters',
+      id: 'filters',
+      results: collection,
+      results_size: collection.products_count
+    %}
+
+    {% assign products_per_page = 24 %}
+
+    {% if section.settings.enable_infinite_scroll == false %}
+      {% assign products_per_page = section.settings.products_per_page %}
+    {% endif %}
+
+    {% paginate collection.products by products_per_page %}
+      {% capture children %}
+        {% for product in collection.products %}
+          <li
+            id="{{ section.id }}-{{ product.id }}"
+            class="product-grid__item product-grid__item--{{ forloop.index0 }}"
+            data-page="{{ paginate.current_page }}"
+            data-product-id="{{ product.id }}"
+            ref="cards[]"
+          >
+            {% # theme-check-disable %}
+            {% content_for 'block', type: '_product-card', id: 'product-card', closest.product: product %}
+            {% # theme-check-enable %}
+          </li>
+        {% endfor %}
+      {% endcapture %}
+
+      {% comment %}
+        Pass collection.title into product-grid so it renders the h4 heading
+        above the cards on the right-hand side column.
+      {% endcomment %}
+      {% render 'product-grid',
+        section: section,
+        title: collection.title,
+        children: children,
+        products: collection.products,
+        paginate: paginate,
+        enable_infinite_scroll: section.settings.enable_infinite_scroll
+      %}
+    {% endpaginate %}
+  </div>
+</results-list>
+
+{% stylesheet %}
+
+  /* ── Breadcrumb ──────────────────────────────────────────────────── */
+  /* Full-width wrapper that lives inside <results-list> but ABOVE
+     the filter + grid row. The .section uses flex-column or block
+     so this naturally stacks above .collection-wrapper.               */
+  .collection-breadcrumb-wrapper {
+    width: 100%;
+    padding-inline: 0;
+    padding-block-start: 14px;
+    padding-block-end: 6px;
+  }
+li.facets__inputs-list-item {
+    padding: 10px;
+    border: 1px solid #f0f0f0;
+    background: #f0f0f0;
+    border-radius: 20px;
+    width: fit-content;
+    height: 40px;
+    align-items: center;
+    display: flex;
+    margin: 5px;
+    font-size: 14px;
+}
+.facets__inputs-list--swatches li.facets__inputs-list-item {
+    padding: 0px;
+}
+.facets__inputs-list--swatches{
+  padding-bottom:20px;
+}
+  .breadcrumb__list {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    font-size: 0.8125rem;
+    color: rgb(var(--color-foreground-rgb) / 0.5);
+  }
+
+  .breadcrumb__link {
+    color: rgb(var(--color-foreground-rgb) / 0.5);
+    text-decoration: none;
+    transition: color 0.2s ease;
+  }
+
+  .breadcrumb__link:hover {
+    color: var(--color-foreground);
+    text-decoration: underline;
+  }
+
+  .breadcrumb__separator {
+    color: rgb(var(--color-foreground-rgb) / 0.3);
+    font-size: 1rem;
+    line-height: 1;
+    user-select: none;
+  }
+
+  .breadcrumb__current {
+    color: var(--color-foreground);
+    font-weight: 500;
+  }
+
+  /* ── Collection title (renders via product-grid `title` param) ───── */
+  /* Sits above the product grid on the right, styled like a bold h2   */
+  .main-collection-grid__title {
+    font-size: clamp(1.375rem, 2vw, 1.875rem);
+    font-weight: 700;
+    margin-block-start: 0;
+    margin-block-end: 16px;
+    color: var(--color-foreground);
+    line-height: 1.15;
+  }
+
+  /* ── Product card image: 298px height, 20px border-radius ───────── */
+  .product-grid .product-media-container,
+  .product-grid .product-media {
+    height: 298px !important;
+    min-height: 298px;
+    max-height: 298px;
+    border-radius: 20px;
+    overflow: hidden;
+    aspect-ratio: unset !important;
+  }
+
+  .product-grid .product-media-container img,
+  .product-grid .product-media img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center top;
+  }
+
+  /* ── Uniform card height ─────────────────────────────────────────── */
+  /* Grid rows stretch so all cards in a row share the same height     */
+  .product-grid {
+    align-items: stretch;
+  }
+
+  .product-grid .product-grid__item {
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Whatever the theme renders as the card wrapper fills the li */
+  /* .product-grid .product-grid__item > * {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  } */
+
+  /* ── Filter panel — border & section dividers ────────────────────── */
+  /* Outer panel border + rounded corners                              */
+  .facets-block-wrapper--vertical {
+    border: 1px solid rgb(var(--color-foreground-rgb) / 0.1);
+    border-radius: 16px;
+    overflow: hidden;
+    background-color: var(--color-background);
+  }
+
+  /* Thin divider between each filter section */
+  .facets--vertical .facets__item::before,
+  .facets--vertical .sorting-filter::before {
+    content: '';
+    display: block;
+    height: 0;
+    width: 100%;
+    border-top: 1px solid rgb(var(--color-foreground-rgb) / 0.1);
+    margin: 0;
+  }
+
+  /* No top border on the very first filter item */
+  .facets--vertical .facets__item:first-child::before {
+    display: none;
+  }
+
+  /* Inner padding for the vertical facets form */
+  .facets--vertical {
+    padding-inline: 16px;
+  }
+
+  /* "Filters" heading */
+  .facets--filters-title {
+    padding-block: 16px;
+    font-size: 1rem;
+    font-weight: 700;
+  }
+
+  /* ── Size chips: pill-outlined unselected, filled-black selected ─── */
+  .facets__inputs-list--grid .facets__label {
+    border: 1.5px solid rgb(var(--color-foreground-rgb) / 0.2);
+    border-radius: 50px;
+    padding: 6px 14px;
+    font-size: 0.8125rem;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    white-space: nowrap;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .facets__inputs-list--grid input[type='checkbox']:checked + .facets__label,
+  .facets__inputs-list--grid input[type='radio']:checked + .facets__label {
+    background-color: #000;
+    color: #fff;
+    border-color: #000;
+  }
+
+  /* ── Apply Filter / See Results button: full-width black pill ────── */
+  .facets__see-results {
+    display: block;
+    width: 100%;
+    background-color: #000;
+    color: #fff;
+    border: none;
+    border-radius: 50px;
+    padding-block: 14px;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    text-align: center;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+    margin-block-start: 8px;
+  }
+
+  .facets__see-results:hover {
+    background-color: #1a1a1a;
+  }
+
+ /* ═══════════════════════════════════════════════════════════
+     FILTER PANEL — outer wrapper
+     White card, subtle border, rounded corners
+  ═══════════════════════════════════════════════════════════ */
+  .facets-block-wrapper--vertical {
+    background-color: #ffffff;
+    border: 1px solid rgba(0, 0, 0, 0.08);
+    border-radius: 20px;
+    overflow: hidden;
+  }
+
+  /* ═══════════════════════════════════════════════════════════
+     FILTER PANEL — "Filters" header row
+     Bold title left, icon right, full-width divider below
+  ═══════════════════════════════════════════════════════════ */
+  .facets--vertical {
+    padding: 0;
+  }
+
+  .facets--filters-title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 18px 20px 16px;
+    font-size: 1rem;
+    font-weight: 700;
+    color: #111;
+    letter-spacing: -0.01em;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+    margin-block-end: 0;
+  }
+
+  /* ═══════════════════════════════════════════════════════════
+     FILTER SECTIONS — each collapsible block
+     Section label bold left, caret right
+     Top divider between sections (except first)
+  ═══════════════════════════════════════════════════════════ */
+
+  /* Top divider line between sections */
+  .facets--vertical .facets__item::before,
+  .facets--vertical .sorting-filter::before {
+    content: '';
+    display: block;
+    height: 1px;
+    width: 100%;
+    background: rgba(0, 0, 0, 0.08);
+    margin: 0;
+    border: none;
+  }
+
+  /* No top line on first section */
+  .facets--vertical .facets__item:first-child::before {
+    display: none;
+  }
+
+  /* Section summary row (label + caret toggle) */
+  .facets--vertical .facets__summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 20px;
+    font-size: 0.9375rem;
+    font-weight: 700;
+    color: #111;
+    cursor: pointer;
+    list-style: none;
+  }
+
+  .facets--vertical .facets__summary::-webkit-details-marker {
+    display: none;
+  }
+
+  /* Section body inner padding */
+  .facets--vertical .facets__panel {
+    padding: 0 20px 16px;
+  }
+
+  /* ═══════════════════════════════════════════════════════════
+     CATEGORY LIST items (T-shirts, Shorts, etc.)
+     Plain text left, chevron right — no section header
+  ═══════════════════════════════════════════════════════════ */
+
+  /* List-type filters (type: list without swatches) */
+  .facets--vertical .facets__inputs-list:not(.facets__inputs-list--swatches):not(.facets__inputs-list--grid) {
+    display: flex;
+    flex-direction: row;
+    gap: 0;
+    flex-wrap: wrap;
+  }
+
+  .facets--vertical .facets__inputs-list:not(.facets__inputs-list--swatches):not(.facets__inputs-list--grid) .facets__item-label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 11px 0;
+    font-size: 0.9rem;
+    color: #333;
+    cursor: pointer;
+    transition: color 0.15s;
+  }
+
+  .facets--vertical .facets__inputs-list:not(.facets__inputs-list--swatches):not(.facets__inputs-list--grid) .facets__item-label:hover {
+    color: #111;
+  }
+
+  /* Hide default checkbox for list items */
+  .facets--vertical .facets__inputs-list:not(.facets__inputs-list--swatches):not(.facets__inputs-list--grid) input[type='checkbox'] {
+    display: none;
+  }
+
+  /* ═══════════════════════════════════════════════════════════
+     PRICE RANGE SLIDER
+     Thick black track, large black circular thumbs
+  ═══════════════════════════════════════════════════════════ */
+
+  /* Track base */
+  .facets--vertical .price-filter__range-wrapper {
+    padding-block-start: 6px;
+  }
+
+  /* Native range inputs — hidden, overlaid for interaction */
+  .facets--vertical input[type='range'] {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 4px;
+    background: transparent;
+    cursor: pointer;
+    margin: 0;
+    padding: 0;
+  }
+
+  /* Webkit track */
+  .facets--vertical input[type='range']::-webkit-slider-runnable-track {
+    height: 4px;
+    background: #e0e0e0;
+    border-radius: 2px;
+  }
+
+  /* Webkit thumb */
+  .facets--vertical input[type='range']::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: #111;
+    margin-top: -8px;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+    cursor: grab;
+    transition: transform 0.15s;
+  }
+
+  .facets--vertical input[type='range']::-webkit-slider-thumb:active {
+    cursor: grabbing;
+    transform: scale(1.1);
+  }
+
+  /* Firefox track */
+  .facets--vertical input[type='range']::-moz-range-track {
+    height: 4px;
+    background: #e0e0e0;
+    border-radius: 2px;
+  }
+
+  /* Firefox thumb */
+  .facets--vertical input[type='range']::-moz-range-thumb {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: #111;
+    border: none;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+    cursor: grab;
+  }
+
+  /* The filled portion of the track between thumbs */
+  .facets--vertical .price-filter__range-track {
+    height: 4px;
+    background: #e0e0e0;
+    border-radius: 2px;
+    position: relative;
+    margin-block: 12px;
+  }
+
+  .facets--vertical .price-filter__range-track-fill,
+  .facets--vertical .price-filter__range-progress {
+    position: absolute;
+    height: 100%;
+    background: #111;
+    border-radius: 2px;
+  }
+
+  /* Price label row ($50 … $200) */
+  .facets--vertical .price-filter__price-range {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8125rem;
+    color: #555;
+    font-weight: 500;
+    margin-block-start: 14px;
+  }
+
+  /* ═══════════════════════════════════════════════════════════
+     COLOR SWATCHES
+     Large circles (42px), selected gets blue outline + checkmark
+  ═══════════════════════════════════════════════════════════ */
+
+  .facets--vertical .facets__inputs-list--swatches {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding-block-start: 4px;
+  }
+
+  /* Each swatch label wraps a hidden input + the swatch visual */
+  .facets--vertical .facets__inputs-list--swatches .facets__item-label {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    cursor: pointer;
+    position: relative;
+    flex-shrink: 0;
+    padding: 0;
+    transition: transform 0.15s ease;
+    overflow: visible;
+  }
+
+  .facets--vertical .facets__inputs-list--swatches .facets__item-label:hover {
+    transform: scale(1.08);
+  }
+
+  /* The swatch circle visual element */
+  .facets--vertical .facets__inputs-list--swatches .variant-swatch,
+  .facets--vertical .facets__inputs-list--swatches .swatch {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    display: block;
+  }
+
+  /* White swatch border */
+  .facets--vertical .facets__inputs-list--swatches [data-color-value='#ffffff'] .variant-swatch,
+  .facets--vertical .facets__inputs-list--swatches [data-color-value='white'] .variant-swatch,
+  .facets--vertical .facets__inputs-list--swatches .swatch--white {
+    border: 1.5px solid rgba(0, 0, 0, 0.15);
+  }
+
+  /* Hide default checkbox */
+  .facets--vertical .facets__inputs-list--swatches input[type='checkbox'] {
+    position: absolute;
+    opacity: 0;
+    width: 0;
+    height: 0;
+  }
+
+  /* Selected: blue ring + white checkmark */
+  .facets--vertical .facets__inputs-list--swatches input[type='checkbox']:checked + .facets__item-label,
+  .facets--vertical .facets__inputs-list--swatches .facets__item-label:has(input:checked) {
+    outline: 2.5px solid #4A90D9;
+    outline-offset: 2px;
+    border-radius: 50%;
+  }
+
+  .facets--vertical .facets__inputs-list--swatches input[type='checkbox']:checked ~ .variant-swatch::after,
+  .facets--vertical .facets__inputs-list--swatches .facets__item-label:has(input:checked) .variant-swatch::after,
+  .facets--vertical .facets__inputs-list--swatches .facets__item-label:has(input:checked) .swatch::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='20 6 9 17 4 12'/%3E%3C/svg%3E") center / 55% no-repeat;
+  }
+
+  /* ═══════════════════════════════════════════════════════════
+     SIZE CHIPS (pill grid)
+     Unselected: light gray fill, no border
+     Selected: black fill, white text
+  ═══════════════════════════════════════════════════════════ */
+
+  .facets--vertical .facets__inputs-list--grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding-block-start: 4px;
+  }
+
+  /* Hide real checkbox */
+  .facets--vertical .facets__inputs-list--grid input[type='checkbox'],
+  .facets--vertical .facets__inputs-list--grid input[type='radio'] {
+    position: absolute;
+    opacity: 0;
+    width: 0;
+    height: 0;
+  }
+
+  /* Chip label */
+  .facets--vertical .facets__inputs-list--grid .facets__item-label,
+  .facets--vertical .facets__inputs-list--grid .facets__label {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 7px 16px;
+    border-radius: 50px;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    cursor: pointer;
+    border: none;
+    background-color: #f0f0f0;
+    color: #333;
+    white-space: nowrap;
+    transition: background-color 0.15s ease, color 0.15s ease;
+    line-height: 1;
+  }
+
+  .facets--vertical .facets__inputs-list--grid .facets__item-label:hover,
+  .facets--vertical .facets__inputs-list--grid .facets__label:hover {
+    background-color: #e0e0e0;
+  }
+
+  /* Selected chip */
+  .facets--vertical .facets__inputs-list--grid input[type='checkbox']:checked + .facets__item-label,
+  .facets--vertical .facets__inputs-list--grid input[type='radio']:checked + .facets__item-label,
+  .facets--vertical .facets__inputs-list--grid input[type='checkbox']:checked + .facets__label,
+  .facets--vertical .facets__inputs-list--grid input[type='radio']:checked + .facets__label {
+    background-color: #111;
+    color: #ffffff;
+  }
+
+  /* ═══════════════════════════════════════════════════════════
+     APPLY FILTER BUTTON
+     Full-width, black, pill shape
+  ═══════════════════════════════════════════════════════════ */
+
+  .facets__see-results,
+  .facets__drawer-actions .facets__see-results {
+    display: block;
+    width: calc(100% - 40px);
+    margin: 8px 20px 20px;
+    padding: 14px;
+    background-color: #111;
+    color: #ffffff;
+    border: none;
+    border-radius: 50px;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    text-align: center;
+    cursor: pointer;
+    letter-spacing: 0.01em;
+    transition: background-color 0.2s ease;
+    min-width: unset;
+    flex-grow: unset;
+  }
+
+  .facets__see-results:hover {
+    background-color: #333;
+  }
+
+  /* ═══════════════════════════════════════════════════════════
+     CLEAR ALL LINK — minimal, muted
+  ═══════════════════════════════════════════════════════════ */
+  .facets__clear-all {
+    font-size: 0.8125rem;
+    color: #888;
+    text-decoration: underline;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    padding: 0 20px 8px;
+  }
+.facets-block-wrapper--vertical {
+
+    padding: 20px;
+}
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "t:names.collection_container",
+  "enabled_on": {
+    "templates": ["collection"]
+  },
+  "settings": [
+    {
+      "type": "select",
+      "id": "layout_type",
+      "label": "t:settings.type",
+      "options": [
+        {
+          "value": "grid",
+          "label": "t:options.grid"
+        },
+        {
+          "value": "organic",
+          "label": "t:options.editorial"
+        }
+      ],
+      "default": "grid"
+    },
+    {
+      "type": "select",
+      "id": "product_card_size",
+      "label": "t:settings.card_size",
+      "options": [
+        {
+          "value": "small",
+          "label": "t:options.small"
+        },
+        {
+          "value": "medium",
+          "label": "t:options.medium"
+        },
+        {
+          "value": "large",
+          "label": "t:options.large"
+        },
+        {
+          "value": "extra-large",
+          "label": "t:options.extra_large"
+        }
+      ],
+      "default": "medium",
+      "visible_if": "{{ section.settings.layout_type == 'grid' }}"
+    },
+    {
+      "type": "select",
+      "id": "mobile_product_card_size",
+      "label": "t:settings.mobile_card_size",
+      "options": [
+        {
+          "value": "small",
+          "label": "t:options.small"
+        },
+        {
+          "value": "large",
+          "label": "t:options.large"
+        }
+      ],
+      "default": "small"
+    },
+    {
+      "type": "checkbox",
+      "id": "enable_infinite_scroll",
+      "label": "t:settings.auto_load_products",
+      "default": true
+    },
+    {
+      "type": "range",
+      "id": "products_per_page",
+      "label": "t:settings.products_per_page",
+      "min": 8,
+      "max": 36,
+      "step": 4,
+      "default": 24,
+      "visible_if": "{{ section.settings.enable_infinite_scroll == false }}"
+    },
+    {
+      "type": "header",
+      "content": "t:content.layout"
+    },
+    {
+      "type": "select",
+      "id": "product_grid_width",
+      "label": "t:settings.width",
+      "options": [
+        {
+          "value": "centered",
+          "label": "t:options.page"
+        },
+        {
+          "value": "full-width",
+          "label": "t:options.full"
+        }
+      ],
+      "default": "centered"
+    },
+    {
+      "type": "checkbox",
+      "id": "full_width_on_mobile",
+      "label": "t:settings.full_width_on_mobile",
+      "default": true,
+      "visible_if": "{{ section.settings.product_grid_width != 'full-width' }}"
+    },
+    {
+      "type": "range",
+      "id": "columns_gap_horizontal",
+      "label": "t:settings.horizontal_gap",
+      "min": 0,
+      "max": 50,
+      "step": 1,
+      "unit": "px",
+      "default": 16
+    },
+    {
+      "type": "range",
+      "id": "columns_gap_vertical",
+      "label": "t:settings.vertical_gap",
+      "min": 0,
+      "max": 50,
+      "step": 1,
+      "unit": "px",
+      "default": 16
+    },
+    {
+      "type": "range",
+      "id": "padding-inline-start",
+      "label": "t:settings.left_padding",
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "unit": "px",
+      "default": 0
+    },
+    {
+      "type": "range",
+      "id": "padding-inline-end",
+      "label": "t:settings.right_padding",
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "unit": "px",
+      "default": 0
+    },
+    {
+      "type": "header",
+      "content": "t:content.section_layout"
+    },
+    {
+      "type": "color_scheme",
+      "id": "color_scheme",
+      "label": "t:settings.color_scheme",
+      "default": "scheme-1"
+    },
+    {
+      "type": "range",
+      "id": "padding-block-start",
+      "label": "t:settings.top_padding",
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "unit": "px",
+      "default": 8
+    },
+    {
+      "type": "range",
+      "id": "padding-block-end",
+      "label": "t:settings.bottom_padding",
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "unit": "px",
+      "default": 8
+    }
+  ],
+  "presets": []
+}
+{% endschema %}

@@ -1,0 +1,1025 @@
+{% comment %}
+  ------------------------------------------------------------------
+  Custom Cart Section — Horizon theme
+  ------------------------------------------------------------------
+  - Renders full /cart page (items list + order summary)
+  - Uses Shopify Cart AJAX API for qty update + line removal
+  - Safe to update: this is a custom-prefixed file; vendor files
+    remain untouched. Referenced from templates/cart.json.
+  - All UI text is hardcoded to match the provided design.
+    Translation via locales/*.json is intentionally not used so
+    merchants without custom locale keys see the correct copy.
+{% endcomment %}
+
+<div class="custom-cart-page" data-section-id="{{ section.id }}">
+  <div class="cc-container">
+
+    <div class="cc-top-divider" aria-hidden="true"></div>
+
+    {%- comment -%} Breadcrumb {%- endcomment -%}
+    <nav class="cc-breadcrumb" aria-label="breadcrumb">
+      <a href="{{ routes.root_url }}">Home</a>
+      <svg class="cc-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <polyline points="9 18 15 12 9 6"></polyline>
+      </svg>
+      <span class="cc-current">Cart</span>
+    </nav>
+
+    <h1 class="cc-page-title">
+      {{- section.settings.heading | default: 'Your Cart' -}}
+    </h1>
+
+    {%- if cart.item_count > 0 -%}
+
+      {%- comment -%}
+        Compute the grand total in cents. Assigning the multiplication
+        on its own line avoids Liquid's left-to-right filter chaining,
+        which would otherwise treat `plus: x | times: 100` as
+        `(a + x) * 100` and wildly inflate the total.
+      {%- endcomment -%}
+      {%- assign delivery_fee_cents = 0 -%}
+      {%- if section.settings.show_delivery_fee and section.settings.delivery_fee > 0 -%}
+        {%- assign delivery_fee_cents = section.settings.delivery_fee | times: 100 -%}
+      {%- endif -%}
+      {%- assign grand_total = cart.total_price | plus: delivery_fee_cents -%}
+
+      <form action="{{ routes.cart_url }}" method="post" id="cart" class="cc-cart-form" novalidate>
+
+        <div class="cc-grid">
+
+          {%- comment -%} Items {%- endcomment -%}
+          <div class="cc-items" id="cc-items">
+            {%- for item in cart.items -%}
+              <div class="cc-item" data-line="{{ forloop.index }}" data-key="{{ item.key }}">
+                <a href="{{ item.url }}" class="cc-item-image">
+                  {%- if item.image -%}
+                    {{ item.image | image_url: width: 248 | image_tag:
+                        loading: 'lazy',
+                        width: 124,
+                        height: 124,
+                        alt: item.image.alt | default: item.product.title | escape
+                    }}
+                  {%- else -%}
+                    {{ 'product-1' | placeholder_svg_tag: 'cc-placeholder-svg' }}
+                  {%- endif -%}
+                </a>
+
+                <div class="cc-item-info">
+                  <a href="{{ item.url }}" class="cc-item-name">{{ item.product.title }}</a>
+
+                  {%- unless item.product.has_only_default_variant -%}
+                    {%- for option in item.options_with_values -%}
+                      <div class="cc-item-attr">
+                        <span class="cc-attr-label">{{ option.name }}:</span>
+                        <span class="cc-attr-value">{{ option.value }}</span>
+                      </div>
+                    {%- endfor -%}
+                  {%- endunless -%}
+
+                  {%- if item.selling_plan_allocation -%}
+                    <div class="cc-item-attr">
+                      <span class="cc-attr-label">Plan:</span>
+                      <span class="cc-attr-value">{{ item.selling_plan_allocation.selling_plan.name }}</span>
+                    </div>
+                  {%- endif -%}
+
+                  {%- unless item.properties == empty -%}
+                    {%- for p in item.properties -%}
+                      {%- assign first_char = p.first | slice: 0 -%}
+                      {%- if p.last != blank and first_char != '_' -%}
+                        <div class="cc-item-attr">
+                          <span class="cc-attr-label">{{ p.first }}:</span>
+                          <span class="cc-attr-value">
+                            {%- if p.last contains '/uploads/' -%}
+                              <a href="{{ p.last }}" target="_blank" rel="noopener">View file</a>
+                            {%- else -%}
+                              {{ p.last }}
+                            {%- endif -%}
+                          </span>
+                        </div>
+                      {%- endif -%}
+                    {%- endfor -%}
+                  {%- endunless -%}
+
+                  <div class="cc-item-price">
+                    {%- if item.original_line_price != item.final_line_price -%}
+                      <span class="cc-price-sale">{{ item.final_price | money_without_trailing_zeros }}</span>
+                      <s class="cc-price-compare">{{ item.original_price | money_without_trailing_zeros }}</s>
+                    {%- else -%}
+                      {{ item.final_price | money_without_trailing_zeros }}
+                    {%- endif -%}
+                  </div>
+
+                  {%- if item.line_level_discount_allocations != empty -%}
+                    <ul class="cc-item-discounts" role="list">
+                      {%- for d in item.line_level_discount_allocations -%}
+                        <li>{{ d.discount_application.title }} (-{{ d.amount | money_without_trailing_zeros }})</li>
+                      {%- endfor -%}
+                    </ul>
+                  {%- endif -%}
+                </div>
+
+                <div class="cc-item-actions">
+                  <button
+                    type="button"
+                    class="cc-delete-btn"
+                    data-action="remove"
+                    aria-label="Remove item"
+                  >
+                    <svg width="18" height="20" viewBox="0 0 18 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+<path d="M17.25 3H13.5V2.25C13.5 1.65326 13.2629 1.08097 12.841 0.65901C12.419 0.237053 11.8467 0 11.25 0H6.75C6.15326 0 5.58097 0.237053 5.15901 0.65901C4.73705 1.08097 4.5 1.65326 4.5 2.25V3H0.75C0.551088 3 0.360322 3.07902 0.21967 3.21967C0.0790178 3.36032 0 3.55109 0 3.75C0 3.94891 0.0790178 4.13968 0.21967 4.28033C0.360322 4.42098 0.551088 4.5 0.75 4.5H1.5V18C1.5 18.3978 1.65804 18.7794 1.93934 19.0607C2.22064 19.342 2.60218 19.5 3 19.5H15C15.3978 19.5 15.7794 19.342 16.0607 19.0607C16.342 18.7794 16.5 18.3978 16.5 18V4.5H17.25C17.4489 4.5 17.6397 4.42098 17.7803 4.28033C17.921 4.13968 18 3.94891 18 3.75C18 3.55109 17.921 3.36032 17.7803 3.21967C17.6397 3.07902 17.4489 3 17.25 3ZM7.5 14.25C7.5 14.4489 7.42098 14.6397 7.28033 14.7803C7.13968 14.921 6.94891 15 6.75 15C6.55109 15 6.36032 14.921 6.21967 14.7803C6.07902 14.6397 6 14.4489 6 14.25V8.25C6 8.05109 6.07902 7.86032 6.21967 7.71967C6.36032 7.57902 6.55109 7.5 6.75 7.5C6.94891 7.5 7.13968 7.57902 7.28033 7.71967C7.42098 7.86032 7.5 8.05109 7.5 8.25V14.25ZM12 14.25C12 14.4489 11.921 14.6397 11.7803 14.7803C11.6397 14.921 11.4489 15 11.25 15C11.0511 15 10.8603 14.921 10.7197 14.7803C10.579 14.6397 10.5 14.4489 10.5 14.25V8.25C10.5 8.05109 10.579 7.86032 10.7197 7.71967C10.8603 7.57902 11.0511 7.5 11.25 7.5C11.4489 7.5 11.6397 7.57902 11.7803 7.71967C11.921 7.86032 12 8.05109 12 8.25V14.25ZM12 3H6V2.25C6 2.05109 6.07902 1.86032 6.21967 1.71967C6.36032 1.57902 6.55109 1.5 6.75 1.5H11.25C11.4489 1.5 11.6397 1.57902 11.7803 1.71967C11.921 1.86032 12 2.05109 12 2.25V3Z" fill="#FF3333"/>
+</svg>
+
+                  </button>
+
+                  <div class="cc-qty" data-key="{{ item.key }}">
+                    <button type="button" class="cc-qty-btn" data-action="decrease" aria-label="Decrease quantity">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                    </button>
+                    <input
+                      type="number"
+                      class="cc-qty-input"
+                      name="updates[{{ item.key }}]"
+                      value="{{ item.quantity }}"
+                      min="0"
+                      data-line="{{ forloop.index }}"
+                      aria-label="Quantity"
+                    >
+                    <button type="button" class="cc-qty-btn" data-action="increase" aria-label="Increase quantity">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            {%- endfor -%}
+          </div>
+
+          {%- comment -%} Summary {%- endcomment -%}
+          <aside class="cc-summary" aria-labelledby="cc-summary-title">
+            <h2 id="cc-summary-title" class="cc-summary-title">
+              {{- section.settings.summary_heading | default: 'Order Summary' -}}
+            </h2>
+
+            <div class="cc-summary-row">
+              <span class="cc-label">Subtotal</span>
+              <span class="cc-value" data-cc-subtotal>{{ cart.items_subtotal_price | money_without_trailing_zeros }}</span>
+            </div>
+
+            {%- assign total_savings = 0 -%}
+            {%- for discount in cart.cart_level_discount_applications -%}
+              {%- assign total_savings = total_savings | plus: discount.total_allocated_amount -%}
+            {%- endfor -%}
+            {%- assign line_savings = cart.items_subtotal_price | minus: cart.total_price | minus: total_savings -%}
+            {%- assign total_savings = total_savings | plus: line_savings -%}
+
+            {%- if total_savings > 0 -%}
+              {%- assign percent_off = total_savings | times: 100.0 | divided_by: cart.items_subtotal_price | round -%}
+              <div class="cc-summary-row cc-summary-row--discount">
+                <span class="cc-label">Discount (-{{ percent_off }}%)</span>
+                <span class="cc-value">-{{ total_savings | money_without_trailing_zeros }}</span>
+              </div>
+            {%- endif -%}
+
+            {%- if section.settings.show_delivery_fee -%}
+              <div class="cc-summary-row">
+                <span class="cc-label">{{ section.settings.delivery_fee_label | default: 'Delivery Fee' }}</span>
+                <span class="cc-value">
+                  {%- if delivery_fee_cents > 0 -%}
+                    {{ delivery_fee_cents | money_without_trailing_zeros }}
+                  {%- else -%}
+                    Free
+                  {%- endif -%}
+                </span>
+              </div>
+            {%- endif -%}
+
+            <div class="cc-summary-divider" aria-hidden="true"></div>
+
+            <div class="cc-summary-total">
+              <span class="cc-total-label">Total</span>
+              <span class="cc-total-value" data-cc-total>
+                {{- grand_total | money_without_trailing_zeros -}}
+              </span>
+            </div>
+
+            {%- if section.settings.show_promo_code -%}
+              <div class="cc-promo-row">
+                <div class="cc-promo-input">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path>
+                    <line x1="7" y1="7" x2="7.01" y2="7"></line>
+                  </svg>
+                  <input
+                    type="text"
+                    id="cc-promo"
+                    name="discount"
+                    placeholder="Add promo code"
+                    autocomplete="off"
+                  >
+                </div>
+                <button type="button" class="cc-apply-btn" data-action="apply-promo">Apply</button>
+              </div>
+            {%- endif -%}
+
+            <button type="submit" name="checkout" class="cc-checkout-btn">
+              <span>Go to Checkout</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+                <polyline points="12 5 19 12 12 19"></polyline>
+              </svg>
+            </button>
+
+            {%- if additional_checkout_buttons -%}
+              <div class="cc-additional-checkout-buttons">
+                {{ content_for_additional_checkout_buttons }}
+              </div>
+            {%- endif -%}
+          </aside>
+
+        </div>
+      </form>
+
+    {%- else -%}
+
+      <div class="cc-empty">
+        <p class="cc-empty-text">Your cart is empty.</p>
+        <a href="{{ routes.all_products_collection_url }}" class="cc-continue-btn">
+          Continue Shopping
+        </a>
+      </div>
+
+    {%- endif -%}
+  </div>
+</div>
+
+{%- comment -%}
+  Per-instance data attributes for the JS to read. Emitted outside
+  the {% javascript %} tag because that tag runs once per section
+  TYPE — not per instance — so settings must travel via DOM.
+{%- endcomment -%}
+<script>
+  (function () {
+    var el = document.querySelector('[data-section-id="{{ section.id }}"].custom-cart-page');
+    if (!el) return;
+    el.dataset.moneyFormat = {{ shop.money_format | json }};
+    el.dataset.deliveryFee = "{%- if section.settings.show_delivery_fee and section.settings.delivery_fee > 0 -%}{{ section.settings.delivery_fee | times: 100 }}{%- else -%}0{%- endif -%}";
+  })();
+</script>
+
+{% stylesheet %}
+  /* =========================================================
+     Custom Cart Page — Horizon
+     ========================================================= */
+  .custom-cart-page {
+    --cc-border: rgb(var(--color-foreground-rgb, 0 0 0) / 0.1);
+    --cc-muted: rgb(var(--color-foreground-rgb, 0 0 0) / 0.6);
+    --cc-placeholder: rgb(var(--color-foreground-rgb, 0 0 0) / 0.4);
+    --cc-sale: #FF3333;
+    --cc-chip-bg: #F0F0F0;
+    --cc-image-bg: #F0EEED;
+    --cc-button-bg: #000;
+    --cc-button-fg: #FFF;
+    --cc-radius-card: 20px;
+    --cc-radius-pill: 62px;
+
+    font-family: var(--font-body-family, 'Satoshi', -apple-system, BlinkMacSystemFont, sans-serif);
+    color: rgb(var(--color-foreground-rgb, 0 0 0));
+  }
+
+  .cc-container {
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 0 16px;
+  }
+
+  .cc-top-divider {
+    width: 100%;
+    height: 1px;
+    background: var(--cc-border);
+    margin-bottom: 24px;
+  }
+
+  /* ----- Breadcrumb ----- */
+  .cc-breadcrumb {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    font-weight: 400;
+    margin-bottom: 24px;
+  }
+
+  .cc-breadcrumb a {
+    color: var(--cc-muted);
+    text-decoration: none;
+  }
+
+  .cc-breadcrumb .cc-current {
+    color: rgb(var(--color-foreground-rgb, 0 0 0));
+  }
+
+  .cc-chevron {
+    width: 14px;
+    height: 14px;
+    color: var(--cc-muted);
+    flex-shrink: 0;
+  }
+
+  /* ----- Title ----- */
+  .cc-page-title {
+    font-family: var(--font-heading-family, 'Integral CF', 'Satoshi', sans-serif);
+    font-weight: 700;
+    font-size: 40px;
+    line-height: 1;
+    margin: 0 0 24px;
+    text-transform: uppercase;
+  }
+
+  /* ----- Grid ----- */
+  .cc-grid {
+    display: grid;
+    grid-template-columns: 1fr 413px;
+    gap: 20px;
+    align-items: start;
+    margin-bottom: 80px;
+  }
+
+  /* ----- Items card ----- */
+  .cc-items {
+    border: 1px solid var(--cc-border);
+    border-radius: var(--cc-radius-card);
+    padding: 20px 24px;
+  }
+
+  .cc-item {
+    display: grid;
+    grid-template-columns: 124px 1fr auto;
+    gap: 16px;
+    padding: 20px 0;
+    border-bottom: 1px solid var(--cc-border);
+    align-items: center;
+  }
+
+  .cc-item:first-child { padding-top: 0; }
+  .cc-item:last-child { padding-bottom: 0; border-bottom: none; }
+
+  .cc-item-image {
+    width: 124px;
+    height: 124px;
+    border-radius: 12px;
+    background: var(--cc-image-bg);
+    overflow: hidden;
+    display: block;
+    flex-shrink: 0;
+  }
+
+  .cc-item-image img,
+  .cc-item-image .cc-placeholder-svg,
+  .cc-item-image svg {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .cc-item-info {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    position: relative;
+    min-width: 0;
+  }
+
+  .cc-item-name {
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 1.1;
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .cc-item-name:hover {
+    text-decoration: underline;
+  }
+
+  .cc-item-attr {
+    font-size: 14px;
+    font-weight: 400;
+    line-height: 1.3;
+  }
+
+  .cc-attr-label { color: inherit; }
+  .cc-attr-value { color: var(--cc-muted); }
+
+  .cc-item-price {
+    font-size: 24px;
+    font-weight: 700;
+    margin-top: 6px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .cc-price-compare {
+    font-size: 16px;
+    font-weight: 400;
+    color: var(--cc-muted);
+  }
+
+  .cc-item-discounts {
+    list-style: none;
+    padding: 0;
+    margin: 4px 0 0;
+    font-size: 12px;
+    color: var(--cc-sale);
+  }
+
+  /* ----- Actions column ----- */
+  .cc-item-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    justify-content: space-between;
+    align-self: stretch;
+    gap: 16px;
+    min-height: 124px;
+  }
+
+  .cc-delete-btn {
+    color: var(--cc-sale);
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.15s ease;
+  }
+
+  .cc-delete-btn:hover { transform: scale(1.1); }
+
+  .cc-delete-btn svg {
+    width: 22px;
+    height: 22px;
+  }
+
+  /* ----- Qty selector ----- */
+  .cc-qty {
+    display: flex;
+    align-items: center;
+    background: var(--cc-chip-bg);
+    border-radius: var(--cc-radius-pill);
+    padding: 10px 18px;
+    gap: 16px;
+    min-width: 105px;
+    justify-content: space-between;
+    width: fit-content;
+  }
+
+  .cc-qty-btn {
+    width: 20px;
+    height: 20px;
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: inherit;
+    transition: opacity 0.15s ease;
+    flex-shrink: 0;
+  }
+
+  .cc-qty-btn:hover { opacity: 0.6; }
+
+  .cc-qty-btn svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  .cc-qty-input {
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 500;
+    color: inherit;
+    background: transparent;
+    border: none;
+    outline: none;
+    width: 18px;
+    min-width: 10px;
+    text-align: center;
+    padding: 0;
+    -moz-appearance: textfield;
+    appearance: textfield;
+  }
+
+  .cc-qty-input::-webkit-outer-spin-button,
+  .cc-qty-input::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+
+  /* ----- Summary ----- */
+  .cc-summary {
+    border: 1px solid var(--cc-border);
+    border-radius: var(--cc-radius-card);
+    padding: 24px;
+    position: sticky;
+    top: 20px;
+  }
+
+  .cc-summary-title {
+    font-size: 24px;
+    font-weight: 700;
+    line-height: 1.1;
+    margin: 0 0 24px;
+  }
+
+  .cc-summary-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+    font-size: 20px;
+    font-weight: 400;
+    gap: 12px;
+  }
+
+  .cc-summary-row .cc-label { color: var(--cc-muted); }
+  .cc-summary-row .cc-value { font-weight: 700; white-space: nowrap; }
+
+  .cc-summary-row--discount .cc-value { color: var(--cc-sale); }
+
+  .cc-summary-divider {
+    height: 1px;
+    background: var(--cc-border);
+    margin: 20px 0;
+  }
+
+  .cc-summary-total {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 24px;
+    gap: 12px;
+  }
+
+  .cc-total-label { font-size: 20px; font-weight: 400; }
+  .cc-total-value { font-size: 24px; font-weight: 700; white-space: nowrap; }
+
+  /* ----- Promo row ----- */
+  .cc-promo-row {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 16px;
+    align-items: stretch;
+  }
+
+  .cc-promo-input {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: var(--cc-chip-bg);
+    border-radius: var(--cc-radius-pill);
+    padding: 12px 20px;
+    min-width: 0;
+  }
+
+  .cc-promo-input svg {
+    width: 20px;
+    height: 20px;
+    color: var(--cc-placeholder);
+    flex-shrink: 0;
+  }
+
+  .cc-promo-input input {
+    flex: 1;
+    min-width: 0;
+    font-family: inherit;
+    font-size: 14px;
+    color: inherit;
+    background: transparent;
+    border: none;
+    outline: none;
+    padding: 0;
+  }
+
+  .cc-promo-input input::placeholder { color: var(--cc-placeholder); }
+
+  .cc-apply-btn,
+  .cc-checkout-btn,
+  .cc-continue-btn {
+    background: var(--cc-button-bg);
+    color: var(--cc-button-fg);
+    border: none;
+    border-radius: var(--cc-radius-pill);
+    font-family: inherit;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.15s ease;
+  }
+
+  .cc-apply-btn {
+    padding: 12px 32px;
+    font-size: 14px;
+    white-space: nowrap;
+  }
+
+  .cc-apply-btn:hover,
+  .cc-checkout-btn:hover,
+  .cc-continue-btn:hover { background: #333; }
+
+  .cc-checkout-btn {
+    width: 100%;
+    padding: 16px;
+    font-size: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+  }
+
+  .cc-checkout-btn svg {
+    width: 18px;
+    height: 18px;
+    transition: transform 0.2s ease;
+    flex-shrink: 0;
+  }
+
+  .cc-checkout-btn:hover svg { transform: translateX(4px); }
+
+  .cc-additional-checkout-buttons {
+    margin-top: 16px;
+    text-align: center;
+  }
+
+  /* ----- Empty state ----- */
+  .cc-empty {
+    padding: 80px 20px;
+    text-align: center;
+  }
+
+  .cc-empty-text {
+    font-size: 20px;
+    color: var(--cc-muted);
+    margin: 0 0 24px;
+  }
+
+  .cc-continue-btn {
+    display: inline-block;
+    padding: 16px 32px;
+    font-size: 16px;
+    text-decoration: none;
+  }
+
+  /* ----- Updating state ----- */
+  .cc-item.is-updating {
+    opacity: 0.5;
+    pointer-events: none;
+  }
+
+  .cc-item.is-removing {
+    opacity: 0;
+    transform: translateX(-20px);
+    transition: all 0.25s ease;
+  }
+
+  /* =========================================================
+     Mobile
+     ========================================================= */
+  @media (max-width: 900px) {
+    .cc-grid {
+      grid-template-columns: 1fr;
+      gap: 20px;
+    }
+
+    .cc-page-title { font-size: 32px; }
+
+    .cc-items { padding: 16px 20px; }
+
+    .cc-item {
+      grid-template-columns: 96px 1fr;
+      grid-template-rows: auto auto;
+      gap: 16px;
+      padding: 20px 0;
+      align-items: start;
+    }
+
+    .cc-item-image {
+      width: 96px;
+      height: 96px;
+      grid-row: span 2;
+    }
+
+    .cc-item-info {
+      grid-column: 2;
+      grid-row: 1;
+      padding-right: 30px;
+    }
+
+    .cc-item-name { font-size: 16px; }
+    .cc-item-attr { font-size: 12px; }
+    .cc-item-price { font-size: 20px; margin-top: 4px; }
+
+    .cc-item-actions {
+      grid-column: 2;
+      grid-row: 2;
+      flex-direction: row;
+      justify-content: flex-end;
+      align-items: center;
+      min-height: auto;
+      margin-top: -32px;
+    }
+
+    /* delete btn moves to info column on mobile via JS */
+    .cc-item-info .cc-delete-btn {
+      position: absolute;
+      top: 0;
+      right: 0;
+      padding: 0;
+    }
+
+    .cc-item-info .cc-delete-btn svg {
+      width: 20px;
+      height: 20px;
+    }
+
+    .cc-qty {
+      padding: 8px 14px;
+      min-width: 95px;
+    }
+
+    .cc-qty-btn svg { width: 12px; height: 12px; }
+
+    .cc-summary {
+      padding: 20px;
+      position: static;
+    }
+
+    .cc-summary-title { font-size: 20px; margin-bottom: 20px; }
+    .cc-summary-row { font-size: 16px; margin-bottom: 16px; }
+    .cc-total-label { font-size: 18px; }
+    .cc-total-value { font-size: 22px; }
+
+    .cc-promo-row { gap: 10px; }
+    .cc-promo-input { padding: 10px 16px; }
+    .cc-apply-btn { padding: 10px 24px; }
+  }
+
+  @media (max-width: 480px) {
+    .cc-page-title { font-size: 28px; }
+    .cc-breadcrumb { font-size: 13px; }
+  }
+{% endstylesheet %}
+
+{% javascript %}
+  (function () {
+    const root = document.querySelector('.custom-cart-page');
+    if (!root) return;
+
+    const cartChangeUrl = (window.Shopify && Shopify.routes && Shopify.routes.root)
+      ? Shopify.routes.root + 'cart/change.js'
+      : '/cart/change.js';
+
+    const cartUrl = (window.Shopify && Shopify.routes && Shopify.routes.root)
+      ? Shopify.routes.root + 'cart'
+      : '/cart';
+
+    const moneyFormat = root.dataset.moneyFormat || '${{amount}}';
+    const deliveryFeeCents = parseInt(root.dataset.deliveryFee || '0', 10);
+
+    /* ---------- helpers ---------- */
+    function formatMoney(cents) {
+      if (typeof cents !== 'number') return '';
+      const value = (cents / 100).toFixed(2);
+      const withCommas = value.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+      const noDecimals = Math.round(cents / 100).toString();
+
+      return moneyFormat
+        .replace('{{amount}}', withCommas)
+        .replace('{{amount_no_decimals}}', noDecimals)
+        .replace('{{amount_with_comma_separator}}', value.replace('.', ','))
+        .replace('{{amount_no_decimals_with_comma_separator}}', noDecimals)
+        .replace('{{amount_no_decimals_with_space_separator}}', noDecimals)
+        .replace('{{amount_with_space_separator}}', value.replace('.', ' '))
+        .replace('{{amount_with_apostrophe_separator}}', value.replace('.', "'"));
+    }
+
+    function setUpdating(item, on) {
+      if (!item) return;
+      item.classList.toggle('is-updating', on);
+    }
+
+    function updateLine(key, quantity) {
+      return fetch(cartChangeUrl, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json'
+        },
+        body: JSON.stringify({ id: key, quantity: quantity })
+      }).then(function (r) { return r.json(); });
+    }
+
+    function refreshSummary(cart) {
+      const subtotalEl = root.querySelector('[data-cc-subtotal]');
+      if (subtotalEl && typeof cart.items_subtotal_price === 'number') {
+        subtotalEl.textContent = formatMoney(cart.items_subtotal_price);
+      }
+
+      const totalEl = root.querySelector('[data-cc-total]');
+      if (totalEl && typeof cart.total_price === 'number') {
+        const total = cart.total_price + deliveryFeeCents;
+        totalEl.textContent = formatMoney(total);
+      }
+
+      if (cart.item_count === 0) {
+        window.location.reload();
+      }
+    }
+
+    /* ---------- Click events ---------- */
+    root.addEventListener('click', function (e) {
+      const btn = e.target.closest('[data-action]');
+      if (!btn) return;
+
+      const action = btn.getAttribute('data-action');
+      const item = btn.closest('.cc-item');
+
+      if (action === 'remove' && item) {
+        e.preventDefault();
+        const key = item.getAttribute('data-key');
+        setUpdating(item, true);
+        updateLine(key, 0).then(function (cart) {
+          item.classList.add('is-removing');
+          setTimeout(function () {
+            item.remove();
+            refreshSummary(cart);
+          }, 250);
+        }).catch(function () {
+          setUpdating(item, false);
+        });
+        return;
+      }
+
+      if ((action === 'increase' || action === 'decrease') && item) {
+        e.preventDefault();
+        const input = item.querySelector('.cc-qty-input');
+        const current = parseInt(input.value, 10) || 0;
+        const next = action === 'increase' ? current + 1 : current - 1;
+        if (next < 0) return;
+
+        input.value = next;
+        const key = item.getAttribute('data-key');
+        setUpdating(item, true);
+
+        updateLine(key, next).then(function (cart) {
+          setUpdating(item, false);
+          if (next === 0) {
+            item.classList.add('is-removing');
+            setTimeout(function () {
+              item.remove();
+              refreshSummary(cart);
+            }, 250);
+          } else {
+            const line = (cart.items || []).find(function (i) { return i.key === key; });
+            if (line) input.value = line.quantity;
+            refreshSummary(cart);
+          }
+        }).catch(function () {
+          input.value = current;
+          setUpdating(item, false);
+        });
+        return;
+      }
+
+      if (action === 'apply-promo') {
+        e.preventDefault();
+        const input = root.querySelector('#cc-promo');
+        const code = input && input.value.trim();
+        if (!code) return;
+        window.location.href = cartUrl + '/discount/' + encodeURIComponent(code) + '?redirect=' + encodeURIComponent(cartUrl);
+      }
+    });
+
+    /* ---------- Manual qty typing ---------- */
+    root.addEventListener('change', function (e) {
+      const input = e.target.closest('.cc-qty-input');
+      if (!input) return;
+      const item = input.closest('.cc-item');
+      const key = item.getAttribute('data-key');
+      let value = parseInt(input.value, 10);
+      if (isNaN(value) || value < 0) value = 0;
+      input.value = value;
+      setUpdating(item, true);
+      updateLine(key, value).then(function (cart) {
+        setUpdating(item, false);
+        if (value === 0) {
+          item.classList.add('is-removing');
+          setTimeout(function () { item.remove(); refreshSummary(cart); }, 250);
+        } else {
+          refreshSummary(cart);
+        }
+      });
+    });
+
+    /* ---------- Apply promo on Enter ---------- */
+    const promoInput = root.querySelector('#cc-promo');
+    if (promoInput) {
+      promoInput.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          const applyBtn = root.querySelector('[data-action="apply-promo"]');
+          if (applyBtn) applyBtn.click();
+        }
+      });
+    }
+
+    /* ---------- Responsive: move delete button ---------- */
+    function handleResponsiveDelete() {
+      const isMobile = window.innerWidth <= 900;
+      root.querySelectorAll('.cc-item').forEach(function (item) {
+        const info = item.querySelector('.cc-item-info');
+        const actions = item.querySelector('.cc-item-actions');
+        const del = item.querySelector('.cc-delete-btn');
+        if (!info || !actions || !del) return;
+
+        if (isMobile && !info.contains(del)) {
+          info.appendChild(del);
+        } else if (!isMobile && !actions.contains(del)) {
+          actions.insertBefore(del, actions.firstChild);
+        }
+      });
+    }
+
+    handleResponsiveDelete();
+    window.addEventListener('resize', handleResponsiveDelete);
+  })();
+{% endjavascript %}
+
+{% schema %}
+{
+  "name": "Custom Cart",
+  "tag": "section",
+  "class": "section-custom-cart",
+  "settings": [
+    {
+      "type": "header",
+      "content": "Content"
+    },
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "Page heading",
+      "default": "Your Cart"
+    },
+    {
+      "type": "text",
+      "id": "summary_heading",
+      "label": "Summary heading",
+      "default": "Order Summary"
+    },
+    {
+      "type": "header",
+      "content": "Summary options"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_promo_code",
+      "label": "Show promo code input",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "show_delivery_fee",
+      "label": "Show delivery fee row",
+      "info": "Displays a flat delivery fee estimate in the order summary. Actual shipping is calculated at checkout.",
+      "default": true
+    },
+    {
+      "type": "text",
+      "id": "delivery_fee_label",
+      "label": "Delivery fee label",
+      "default": "Delivery Fee"
+    },
+    {
+      "type": "number",
+      "id": "delivery_fee",
+      "label": "Delivery fee amount",
+      "info": "Enter the amount in your store currency (e.g. 15 for $15). Set to 0 to show 'Free'.",
+      "default": 15
+    }
+  ],
+  "presets": [
+    {
+      "name": "Custom Cart"
+    }
+  ],
+  "enabled_on": {
+    "templates": ["cart"]
+  }
+}
+{% endschema %}

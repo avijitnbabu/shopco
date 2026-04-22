@@ -1,0 +1,16 @@
+{
+  "sections": {
+    "main": {
+      "type": "custom-cart",
+      "settings": {
+        "heading": "Your Cart",
+        "summary_heading": "Order Summary",
+        "show_promo_code": true,
+        "show_delivery_fee": true,
+        "delivery_fee_label": "Delivery Fee",
+        "delivery_fee": 15
+      }
+    }
+  },
+  "order": ["main"]
+}

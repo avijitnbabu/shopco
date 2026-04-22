@@ -1,0 +1,584 @@
+<style>
+
+  /* ══════════════════════════════════
+     CONTAINER
+  ══════════════════════════════════ */
+  .hero-container {
+    width: 100%;
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 0;
+  }
+
+  /* ══════════════════════════════════
+     DESKTOP — full-width background
+  ══════════════════════════════════ */
+  .hero-outer {
+    width: 100%;
+    background-image:
+      linear-gradient(
+        rgba(0,0,0,{{ section.settings.overlay_opacity | divided_by: 100.0 }}),
+        rgba(0,0,0,{{ section.settings.overlay_opacity | divided_by: 100.0 }})
+      ),
+      url('{{ section.settings.background_image | image_url: width: 1800 }}');
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-color: #f5f5f5;
+  }
+
+  .hero-desktop {
+    display: flex;
+    align-items: center;
+    min-height: 600px;
+    padding: 60px 40px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .hero-desktop .hero-content {
+    position: relative;
+    z-index: 2;
+    max-width: 560px;
+  }
+
+  .hero-desktop .star {
+    position: absolute;
+    z-index: 2;
+  }
+
+  .hero-desktop .star-one { width: 46px; height: 46px; top: 48px; right: 120px; }
+  .hero-desktop .star-two { width: 28px; height: 28px; top: 52%; left: 52%; }
+
+  /* ══════════════════════════════════
+     MOBILE — content top, image bottom
+  ══════════════════════════════════ */
+  .hero-mobile {
+    display: none;
+    flex-direction: column;
+    background-color: #f5f5f5;
+  }
+
+  .hero-mobile .hero-content {
+    padding: 40px 20px 36px;
+  }
+
+  .hero-mobile .hero-figure {
+    width: 100%;
+    position: relative;
+    line-height: 0;
+  }
+
+  .hero-mobile .hero-figure img {
+    width: 100%;
+    height: auto;
+    display: block;
+    object-fit: cover;
+  }
+
+  .hero-mobile .hero-figure .img-placeholder {
+    width: 100%;
+    min-height: 360px;
+    background: #e2e2e2;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #999;
+    font-size: 14px;
+    font-family: sans-serif;
+  }
+
+  .hero-mobile .star {
+    position: absolute;
+    z-index: 3;
+  }
+
+  .hero-mobile .star-one { width: 36px; height: 36px; top: 20px; right: 20px; }
+  .hero-mobile .star-two { width: 24px; height: 24px; bottom: 30%; left: 16px; }
+
+  /* ══════════════════════════════════
+     SHARED — Typography, Button
+  ══════════════════════════════════ */
+  .hero-title {
+    font-family: 'Integral CF', 'Arial Black', sans-serif;
+    font-weight: 700;
+    line-height: 1.1;
+    letter-spacing: -1px;
+    margin: 0 0 20px;
+    color: {{ section.settings.title_color }};
+        text-transform: uppercase;
+  }
+
+  .hero-desktop .hero-title { font-size: {{ section.settings.title_font_size }}px; }
+  .hero-mobile  .hero-title { font-size: {{ section.settings.mobile_title_font_size }}px; letter-spacing: -0.5px; }
+
+  .hero-description {
+    font-family: 'Satoshi', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-size: 15px;
+    font-weight: 400;
+    line-height: 1.65;
+    color: {{ section.settings.description_color }};
+    margin: 0 0 32px;
+    max-width: 480px;
+  }
+
+  .shop-btn {
+    display: inline-block;
+    background: {{ section.settings.button_bg_color }};
+    color: {{ section.settings.button_text_color }};
+    padding: 16px 52px;
+    border-radius: 100px;
+    text-decoration: none;
+    font-family: 'Satoshi', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-size: 16px;
+    font-weight: 500;
+    border: none;
+    cursor: pointer;
+    transition: opacity 0.25s;
+  }
+
+  .shop-btn:hover { opacity: 0.85; }
+
+  .hero-mobile .shop-btn {
+    display: block;
+    width: 100%;
+    text-align: center;
+  }
+
+  /* Shared stat text */
+  .stat-number {
+    font-family: 'Satoshi', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-size: 32px;
+    font-weight: 700;
+    color: {{ section.settings.stats_number_color }};
+    margin-bottom: 6px;
+    line-height: 1;
+  }
+
+  .stat-label {
+    font-family: 'Satoshi', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-size: 13px;
+    font-weight: 400;
+    color: {{ section.settings.stats_label_color }};
+  }
+
+  /* ══════════════════════════════════
+     DESKTOP STATS — horizontal flex
+  ══════════════════════════════════ */
+  .stats-desktop {
+    display: flex;
+    align-items: center;
+    margin-top: 44px;
+  }
+
+  .stats-desktop .stat {
+    display: flex;
+    flex-direction: column;
+    padding-right: 20px;
+  }
+
+  .stats-desktop .stat-divider {
+    width: 1px;
+    height: 48px;
+    background: {{ section.settings.stats_label_color }};
+    opacity: 0.35;
+    margin-right: 40px;
+    flex-shrink: 0;
+  }
+
+  /* ══════════════════════════════════
+     MOBILE STATS — 2 col + full row
+  ══════════════════════════════════ */
+  .stats-mobile {
+    display: none;
+    margin-top: 32px;
+  }
+
+  .stats-mobile .stats-top-row {
+    display: flex;
+    align-items: flex-start;
+    padding-bottom: 24px;
+    border-bottom: 1px solid rgba(0,0,0,0.1);
+  }
+
+  .stats-mobile .stats-top-row .stat {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+
+  .stats-mobile .stats-top-row .stat + .stat {
+    border-left: 1px solid rgba(0,0,0,0.12);
+  }
+
+  .stats-mobile .stats-bottom-row {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding-top: 24px;
+  }
+
+  .stats-mobile .stats-bottom-row .stat {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  /* ══════════════════════════════════
+     RESPONSIVE BREAKPOINTS
+  ══════════════════════════════════ */
+
+  /* Tablet landscape (1024px) */
+  @media (max-width: 1024px) {
+    .hero-desktop { padding: 50px 40px; min-height: 500px; }
+    .hero-desktop .hero-title { font-size: 52px; }
+    .hero-desktop .star-one { right: 60px; }
+    .hero-desktop .star-two { left: 48%; }
+    .stats-desktop .stat { padding-right: 28px; }
+    .stats-desktop .stat-divider { margin-right: 28px; }
+  }
+
+  /* Tablet portrait (768px) — switch to mobile */
+  @media (max-width: 768px) {
+    .hero-outer     { display: none !important; }
+    .hero-mobile    { display: flex !important; }
+    .stats-desktop  { display: none !important; }
+    .stats-mobile   { display: block !important; }
+  }
+
+  /* Small mobile (480px) */
+  @media (max-width: 480px) {
+    .hero-mobile .hero-content { padding: 32px 16px 28px; }
+    .hero-mobile .hero-title { font-size: 36px; }
+    .hero-mobile .hero-description { font-size: 13px; margin-bottom: 24px; }
+    .stat-number { font-size: 26px; }
+    .stat-label { font-size: 12px; }
+    .hero-mobile .star-one { width: 28px; height: 28px; }
+    .hero-mobile .star-two { width: 18px; height: 18px; }
+  }
+
+  /* Extra small (360px) */
+  @media (max-width: 360px) {
+    .hero-mobile .hero-content { padding: 24px 14px 24px; }
+    .hero-mobile .hero-title { font-size: 36px; }
+    .shop-btn { padding: 14px 20px; font-size: 15px; }
+    .stat-number { font-size: 24px; }
+  }
+
+</style>
+
+{%- capture star_svg -%}
+<svg viewBox="0 0 104 104" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <path d="M52 0C53.7654 27.955 76.0448 50.2347 104 52C76.0448 53.7654 53.7654 76.0448 52 104C50.2347 76.0448 27.955 53.7654 0 52C27.955 50.2347 50.2347 27.955 52 0Z" fill="{{ section.settings.star_color }}"/>
+</svg>
+{%- endcapture -%}
+
+{%- capture content_top -%}
+  <h1 class="hero-title">{{ section.settings.title }}</h1>
+  <p class="hero-description">{{ section.settings.description }}</p>
+  <a href="{{ section.settings.button_link }}" class="shop-btn">{{ section.settings.button_text }}</a>
+{%- endcapture -%}
+
+
+<!-- ══ DESKTOP ══ -->
+<div class="hero-outer">
+  <div class="hero-container">
+    <section class="hero-desktop">
+
+      {% if section.settings.show_star_decorations %}
+        <span class="star star-one" aria-hidden="true">{{ star_svg }}</span>
+        <span class="star star-two" aria-hidden="true">{{ star_svg }}</span>
+      {% endif %}
+
+      <div class="hero-content">
+        {{ content_top }}
+
+        <!-- Desktop stats: horizontal row with dividers -->
+        <div class="stats-desktop">
+          {% if section.settings.show_stat_1 %}
+            <div class="stat">
+              <span class="stat-number">{{ section.settings.stat_1_number }}</span>
+              <span class="stat-label">{{ section.settings.stat_1_label }}</span>
+            </div>
+          {% endif %}
+          {% if section.settings.show_stat_2 %}
+            <div class="stat-divider"></div>
+            <div class="stat">
+              <span class="stat-number">{{ section.settings.stat_2_number }}</span>
+              <span class="stat-label">{{ section.settings.stat_2_label }}</span>
+            </div>
+          {% endif %}
+          {% if section.settings.show_stat_3 %}
+            <div class="stat-divider"></div>
+            <div class="stat">
+              <span class="stat-number">{{ section.settings.stat_3_number }}</span>
+              <span class="stat-label">{{ section.settings.stat_3_label }}</span>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+
+    </section>
+  </div>
+</div>
+
+
+<!-- ══ MOBILE ══ -->
+<section class="hero-mobile">
+
+  <div class="hero-content">
+    {{ content_top }}
+
+    <!-- Mobile stats: 2-col top row + full-width bottom row -->
+    <div class="stats-mobile">
+      <div class="stats-top-row">
+        {% if section.settings.show_stat_1 %}
+          <div class="stat">
+            <span class="stat-number">{{ section.settings.stat_1_number }}</span>
+            <span class="stat-label">{{ section.settings.stat_1_label }}</span>
+          </div>
+        {% endif %}
+        {% if section.settings.show_stat_2 %}
+          <div class="stat">
+            <span class="stat-number">{{ section.settings.stat_2_number }}</span>
+            <span class="stat-label">{{ section.settings.stat_2_label }}</span>
+          </div>
+        {% endif %}
+      </div>
+      {% if section.settings.show_stat_3 %}
+        <div class="stats-bottom-row">
+          <div class="stat">
+            <span class="stat-number">{{ section.settings.stat_3_number }}</span>
+            <span class="stat-label">{{ section.settings.stat_3_label }}</span>
+          </div>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="hero-figure">
+    {% if section.settings.hero_image %}
+      <img src="{{ section.settings.hero_image | image_url: width: 800 }}"
+           alt="{{ section.settings.title | escape }}"
+           loading="lazy">
+    {% else %}
+      <div class="img-placeholder">Add hero image in theme editor</div>
+    {% endif %}
+
+    {% if section.settings.show_star_decorations %}
+      <span class="star star-one" aria-hidden="true">{{ star_svg }}</span>
+      <span class="star star-two" aria-hidden="true">{{ star_svg }}</span>
+    {% endif %}
+  </div>
+
+</section>
+
+
+{% schema %}
+{
+  "name": "Grow Hero Banner",
+  "tag": "div",
+  "settings": [
+    {
+      "type": "header",
+      "content": "Background Image"
+    },
+    {
+      "type": "image_picker",
+      "id": "background_image",
+      "label": "Background Image",
+      "info": "Desktop: spans the full banner width."
+    },
+    {
+      "type": "range",
+      "id": "overlay_opacity",
+      "min": 0,
+      "max": 80,
+      "step": 5,
+      "unit": "%",
+      "label": "Dark Overlay Opacity",
+      "default": 0
+    },
+    {
+      "type": "header",
+      "content": "Text"
+    },
+    {
+      "type": "text",
+      "id": "title",
+      "label": "Title",
+      "default": "Find Clothes That Matches Your Style"
+    },
+    {
+      "type": "range",
+      "id": "title_font_size",
+      "min": 32,
+      "max": 80,
+      "step": 2,
+      "unit": "px",
+      "label": "Desktop Title Size",
+      "default": 64
+    },
+    {
+      "type": "range",
+      "id": "mobile_title_font_size",
+      "min": 24,
+      "max": 52,
+      "step": 2,
+      "unit": "px",
+      "label": "Mobile Title Size",
+      "default": 36
+    },
+    {
+      "type": "color",
+      "id": "title_color",
+      "label": "Title Color",
+      "default": "#000000"
+    },
+    {
+      "type": "text",
+      "id": "description",
+      "label": "Description",
+      "default": "Browse through our diverse range of meticulously crafted garments, designed to bring out your individuality and cater to your sense of style."
+    },
+    {
+      "type": "color",
+      "id": "description_color",
+      "label": "Description Color",
+      "default": "#666666"
+    },
+    {
+      "type": "header",
+      "content": "Button"
+    },
+    {
+      "type": "text",
+      "id": "button_text",
+      "label": "Button Label",
+      "default": "Shop Now"
+    },
+    {
+      "type": "url",
+      "id": "button_link",
+      "label": "Button URL"
+    },
+    {
+      "type": "color",
+      "id": "button_bg_color",
+      "label": "Button Background",
+      "default": "#000000"
+    },
+    {
+      "type": "color",
+      "id": "button_text_color",
+      "label": "Button Text",
+      "default": "#ffffff"
+    },
+    {
+      "type": "header",
+      "content": "Mobile Hero Image"
+    },
+    {
+      "type": "image_picker",
+      "id": "hero_image",
+      "label": "Hero Image",
+      "info": "Displayed at the bottom on mobile only."
+    },
+    {
+      "type": "header",
+      "content": "Star Decorations"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_star_decorations",
+      "label": "Show Stars",
+      "default": true,
+      "info": "Toggle the 4-point star decorations on/off."
+    },
+    {
+      "type": "color",
+      "id": "star_color",
+      "label": "Star Color",
+      "default": "#000000"
+    },
+    {
+      "type": "header",
+      "content": "Statistics"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_stat_1",
+      "label": "Show Stat 1",
+      "default": true
+    },
+    {
+      "type": "text",
+      "id": "stat_1_number",
+      "label": "Stat 1 — Number",
+      "default": "200+"
+    },
+    {
+      "type": "text",
+      "id": "stat_1_label",
+      "label": "Stat 1 — Label",
+      "default": "International Brands"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_stat_2",
+      "label": "Show Stat 2",
+      "default": true
+    },
+    {
+      "type": "text",
+      "id": "stat_2_number",
+      "label": "Stat 2 — Number",
+      "default": "2,000+"
+    },
+    {
+      "type": "text",
+      "id": "stat_2_label",
+      "label": "Stat 2 — Label",
+      "default": "High-Quality Products"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_stat_3",
+      "label": "Show Stat 3",
+      "default": true
+    },
+    {
+      "type": "text",
+      "id": "stat_3_number",
+      "label": "Stat 3 — Number",
+      "default": "30,000+"
+    },
+    {
+      "type": "text",
+      "id": "stat_3_label",
+      "label": "Stat 3 — Label",
+      "default": "Happy Customers"
+    },
+    {
+      "type": "color",
+      "id": "stats_number_color",
+      "label": "Stats Number Color",
+      "default": "#000000"
+    },
+    {
+      "type": "color",
+      "id": "stats_label_color",
+      "label": "Stats Label Color",
+      "default": "#999999"
+    }
+  ],
+  "presets": [
+    {
+      "name": "Grow Hero Banner"
+    }
+  ]
+}
+{% endschema %}

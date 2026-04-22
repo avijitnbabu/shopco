@@ -1,0 +1,1076 @@
+{% comment %}
+  ╔══════════════════════════════════════════════════════════╗
+  ║  Section: product-tabs.liquid                           ║
+  ║  Placement: Sections › product-tabs.liquid              ║
+  ║  Include on product template via theme editor           ║
+  ╚══════════════════════════════════════════════════════════╝
+{% endcomment %}
+
+{%- liquid
+  assign section_id  = section.id
+  assign bg_color    = section.settings.background_color
+  assign text_color  = section.settings.text_color
+  assign star_color  = section.settings.star_color
+  assign border_color = section.settings.border_color
+  assign accent_color = section.settings.accent_color
+  assign tab_radius  = section.settings.card_border_radius | append: 'px'
+  assign font_size   = section.settings.base_font_size | append: 'px'
+  assign default_tab = section.settings.default_tab
+-%}
+
+<link rel="preconnect" href="https://api.fontshare.com" />
+<link href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700&display=swap" rel="stylesheet" />
+
+<style>
+  /* ── Scoped to this section only ── */
+  #shopify-section-{{ section_id }} {
+    --pt-bg:       {{ bg_color }};
+    --pt-text:     {{ text_color }};
+    --pt-muted:    {{ section.settings.muted_color }};
+    --pt-border:   {{ border_color }};
+    --pt-star:     {{ star_color }};
+    --pt-accent:   {{ accent_color }};
+    --pt-radius:   {{ tab_radius }};
+    --pt-fs:       {{ font_size }};
+    --pt-shadow:   0 1px 4px rgba(0,0,0,.07);
+    background: var(--pt-bg);
+    font-family: 'Satoshi', sans-serif;
+    -webkit-font-smoothing: antialiased;
+    font-size: var(--pt-fs);
+    color: var(--pt-text);
+  }
+
+  #shopify-section-{{ section_id }} *,
+  #shopify-section-{{ section_id }} *::before,
+  #shopify-section-{{ section_id }} *::after {
+    box-sizing: border-box;
+  }
+
+  /* ── Container ── */
+  .pt-container {
+    max-width: {{ section.settings.container_width }}px;
+    margin: 0 auto;
+    padding: 0 24px;
+  }
+
+  /* ── Tabs nav ── */
+  .pt-tabs-wrap { background: #fff; }
+  .pt-tabs {
+    display: flex;
+    justify-content: center;
+    gap: 0;
+    border-bottom: 1px solid var(--pt-border);
+  }
+  .pt-tab-btn {
+    font-family: 'Satoshi', sans-serif;
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--pt-muted);
+    background: none;
+    border: none;
+    padding: 18px 32px;
+    cursor: pointer;
+    position: relative;
+    transition: color .2s;
+    letter-spacing: -.01em;
+    white-space: nowrap;
+  }
+  .pt-tab-btn::after {
+    content: '';
+    position: absolute;
+    bottom: -1px; left: 0; right: 0;
+    height: 2px;
+    background: var(--pt-text);
+    transform: scaleX(0);
+    transition: transform .25s ease;
+  }
+  .pt-tab-btn.active { color: var(--pt-text); }
+  .pt-tab-btn.active::after { transform: scaleX(1); }
+  .pt-tab-btn:hover:not(.active) { color: #333; }
+
+  /* ── Tab panels ── */
+  .pt-panel { display: none; padding: 40px 0 64px; }
+  .pt-panel.active { display: block; }
+
+  /* ══ REVIEWS ══ */
+  .pt-reviews-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 28px;
+  }
+  .pt-reviews-title {
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -.02em;
+  }
+  .pt-reviews-title span {
+    font-weight: 400;
+    color: var(--pt-muted);
+    font-size: 18px;
+  }
+  .pt-reviews-controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .pt-btn-filter {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: #fff;
+    border: 1.5px solid var(--pt-border);
+    border-radius: 10px;
+    padding: 9px 14px;
+    font-family: 'Satoshi', sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    color: var(--pt-text);
+    transition: border-color .2s, background .2s;
+  }
+  .pt-btn-filter:hover { border-color: #aaa; background: #fafafa; }
+  .pt-sort-select {
+    appearance: none;
+    -webkit-appearance: none;
+    background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23111' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E") no-repeat right 12px center;
+    border: 1.5px solid var(--pt-border);
+    border-radius: 10px;
+    padding: 9px 36px 9px 14px;
+    font-family: 'Satoshi', sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    color: var(--pt-text);
+    transition: border-color .2s;
+  }
+  .pt-sort-select:focus { outline: none; border-color: var(--pt-text); }
+  .pt-btn-write {
+    background: var(--pt-accent);
+    color: #fff;
+    border: none;
+    border-radius: 999px;
+    padding: 10px 22px;
+    font-family: 'Satoshi', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    letter-spacing: -.01em;
+    transition: opacity .2s, transform .15s;
+    white-space: nowrap;
+  }
+  .pt-btn-write:hover { opacity: .85; transform: translateY(-1px); }
+
+  /* Review grid */
+  .pt-reviews-grid {
+    display: grid;
+    grid-template-columns: repeat({{ section.settings.reviews_columns }}, 1fr);
+    gap: {{ section.settings.card_gap }}px;
+  }
+  .pt-review-card {
+    background: #fff;
+    border: 1px solid var(--pt-border);
+    border-radius: var(--pt-radius);
+    padding: 22px 22px 20px;
+    box-shadow: var(--pt-shadow);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    transition: box-shadow .2s, transform .2s;
+  }
+  .pt-review-card:hover {
+    box-shadow: 0 6px 20px rgba(0,0,0,.09);
+    transform: translateY(-2px);
+  }
+  .pt-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .pt-stars { display: flex; gap: 3px; }
+  .pt-star { font-size: 18px; line-height: 1; }
+  .pt-star.full, .pt-star.half { color: var(--pt-star); }
+  .pt-star.empty { color: #D1D5DB; }
+  .pt-reviewer-name {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: -.01em;
+    margin-top: 2px;
+  }
+  .pt-verified {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px; height: 18px;
+    background: #22C55E;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .pt-review-text { font-size: 14px; line-height: 1.65; color: #374151; }
+  .pt-review-date { font-size: 13px; color: var(--pt-muted); margin-top: 4px; }
+  .pt-menu-dots {
+    background: none; border: none; cursor: pointer;
+    padding: 4px 6px; border-radius: 6px;
+    color: #9CA3AF; line-height: 0;
+    transition: background .15s;
+  }
+  .pt-menu-dots:hover { background: #F3F4F6; color: #555; }
+
+  /* Load more */
+  .pt-load-more-wrap { text-align: center; margin-top: 36px; }
+  .pt-btn-load-more {
+    background: #fff;
+    border: 1.5px solid var(--pt-border);
+    border-radius: 999px;
+    padding: 12px 32px;
+    font-family: 'Satoshi', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    color: var(--pt-text);
+    transition: border-color .2s, background .2s;
+  }
+  .pt-btn-load-more:hover { border-color: #999; background: #f5f5f5; }
+
+  /* ══ PRODUCT DETAILS ══ */
+  .pt-pd-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 32px;
+  }
+  .pt-pd-card {
+    background: #fff;
+    border: 1px solid var(--pt-border);
+    border-radius: var(--pt-radius);
+    padding: 28px;
+    box-shadow: var(--pt-shadow);
+  }
+  .pt-section-title {
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: -.02em;
+    margin-bottom: 14px;
+    color: var(--pt-text);
+  }
+  .pt-pd-card p {
+    font-size: 14.5px;
+    line-height: 1.75;
+    color: #374151;
+    margin-bottom: 14px;
+  }
+  .pt-pd-card p:last-child { margin-bottom: 0; }
+  .pt-spec-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .pt-spec-table tr { border-bottom: 1px solid var(--pt-border); }
+  .pt-spec-table tr:last-child { border-bottom: none; }
+  .pt-spec-table td { padding: 11px 4px; vertical-align: top; }
+  .pt-spec-table td:first-child { font-weight: 600; width: 42%; color: var(--pt-text); }
+  .pt-spec-table td:last-child { color: #374151; }
+  .pt-badge-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .pt-badge {
+    background: #F3F4F6;
+    border: 1px solid var(--pt-border);
+    border-radius: 6px;
+    padding: 5px 12px;
+    font-size: 13px;
+    font-weight: 500;
+    color: #374151;
+  }
+
+  /* ══ FAQ ══ */
+  .pt-faq-list { display: flex; flex-direction: column; gap: 10px; }
+  .pt-faq-item {
+    background: #fff;
+    border: 1px solid var(--pt-border);
+    border-radius: var(--pt-radius);
+    overflow: hidden;
+    box-shadow: var(--pt-shadow);
+    transition: box-shadow .2s;
+  }
+  .pt-faq-item.open { box-shadow: 0 4px 16px rgba(0,0,0,.08); }
+  .pt-faq-q {
+    width: 100%;
+    background: none;
+    border: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 20px 24px;
+    font-family: 'Satoshi', sans-serif;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--pt-text);
+    cursor: pointer;
+    text-align: left;
+    letter-spacing: -.01em;
+    transition: background .15s;
+  }
+  .pt-faq-q:hover { background: #FAFAFA; }
+  .pt-faq-icon {
+    flex-shrink: 0;
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    background: #F3F4F6;
+    display: flex; align-items: center; justify-content: center;
+    transition: background .2s, transform .3s;
+  }
+  .pt-faq-item.open .pt-faq-icon { background: var(--pt-accent); transform: rotate(45deg); }
+  .pt-faq-item.open .pt-faq-icon svg { stroke: #fff; }
+  .pt-faq-answer { max-height: 0; overflow: hidden; transition: max-height .35s ease; }
+  .pt-faq-answer-inner {
+    padding: 0 24px 20px;
+    font-size: 14.5px;
+    line-height: 1.75;
+    color: #4B5563;
+  }
+  .pt-faq-item.open .pt-faq-answer { max-height: 400px; }
+
+  /* ══ RESPONSIVE ══ */
+  @media (max-width: 900px) {
+    .pt-reviews-grid { grid-template-columns: 1fr !important; }
+    .pt-pd-grid { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 640px) {
+    .pt-tab-btn { padding: 14px 16px; font-size: 14px; }
+    .pt-reviews-title { font-size: 18px; }
+    .pt-sort-select { display: none; }
+    .pt-panel { padding: 28px 0 48px; }
+    .pt-pd-card { padding: 20px; }
+    .pt-btn-write { padding: 9px 16px; font-size: 13px; }
+  }
+</style>
+
+{%- comment %} ── SVG helpers ── {% endcomment %}
+{%- capture svg_check -%}
+  <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+{%- endcapture -%}
+{%- capture svg_dots -%}
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg>
+{%- endcapture -%}
+{%- capture svg_plus -%}
+  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+{%- endcapture -%}
+
+{%- comment %} ── Star renderer macro ── {% endcomment %}
+{%- capture star_full  -%}<span class="pt-star full">★</span>{%- endcapture -%}
+{%- capture star_half  -%}<span class="pt-star half">⯨</span>{%- endcapture -%}
+{%- capture star_empty -%}<span class="pt-star empty">★</span>{%- endcapture -%}
+
+{%- comment %} Helper: render N full stars + optional half + empties to 5 -%}
+  Used inline per review block below.
+{% endcomment %}
+
+<!-- ══════════════════════════════════════════
+     SECTION HTML
+══════════════════════════════════════════ -->
+
+<div class="pt-tabs-wrap">
+  <div class="pt-container">
+    <nav class="pt-tabs" role="tablist" aria-label="Product information tabs">
+      {%- if section.settings.show_product_details -%}
+        <button
+          class="pt-tab-btn{% if default_tab == 'product-details' %} active{% endif %}"
+          role="tab"
+          aria-selected="{% if default_tab == 'product-details' %}true{% else %}false{% endif %}"
+          data-target="pt-product-details-{{ section_id }}"
+        >{{ section.settings.tab_label_details }}</button>
+      {%- endif -%}
+
+      {%- if section.settings.show_reviews -%}
+        <button
+          class="pt-tab-btn{% if default_tab == 'reviews' %} active{% endif %}"
+          role="tab"
+          aria-selected="{% if default_tab == 'reviews' %}true{% else %}false{% endif %}"
+          data-target="pt-reviews-{{ section_id }}"
+        >{{ section.settings.tab_label_reviews }}</button>
+      {%- endif -%}
+
+      {%- if section.settings.show_faq -%}
+        <button
+          class="pt-tab-btn{% if default_tab == 'faqs' %} active{% endif %}"
+          role="tab"
+          aria-selected="{% if default_tab == 'faqs' %}true{% else %}false{% endif %}"
+          data-target="pt-faqs-{{ section_id }}"
+        >{{ section.settings.tab_label_faq }}</button>
+      {%- endif -%}
+    </nav>
+  </div>
+</div>
+
+<div class="pt-container">
+
+  <!-- ══ PRODUCT DETAILS PANEL ══ -->
+  {%- if section.settings.show_product_details -%}
+  <section
+    class="pt-panel{% if default_tab == 'product-details' %} active{% endif %}"
+    id="pt-product-details-{{ section_id }}"
+    role="tabpanel"
+  >
+    <div class="pt-pd-grid">
+
+      <!-- Description column -->
+      <div>
+        <h2 class="pt-section-title">{{ section.settings.details_heading }}</h2>
+        <div class="pt-pd-card">
+          {{ section.settings.details_description }}
+        </div>
+      </div>
+
+      <!-- Specs column -->
+      <div>
+        <h2 class="pt-section-title">{{ section.settings.specs_heading }}</h2>
+        <div class="pt-pd-card">
+          {%- if product -%}
+            <table class="pt-spec-table">
+              {%- for block in section.blocks -%}
+                {%- if block.type == 'spec_row' -%}
+                  <tr {{ block.shopify_attributes }}>
+                    <td>{{ block.settings.spec_label }}</td>
+                    <td>{{ block.settings.spec_value }}</td>
+                  </tr>
+                {%- endif -%}
+              {%- endfor -%}
+            </table>
+          {%- else -%}
+            <table class="pt-spec-table">
+              {%- for block in section.blocks -%}
+                {%- if block.type == 'spec_row' -%}
+                  <tr {{ block.shopify_attributes }}>
+                    <td>{{ block.settings.spec_label }}</td>
+                    <td>{{ block.settings.spec_value }}</td>
+                  </tr>
+                {%- endif -%}
+              {%- endfor -%}
+            </table>
+          {%- endif -%}
+
+          {%- if section.settings.show_badges -%}
+            <div class="pt-badge-list">
+              {%- for block in section.blocks -%}
+                {%- if block.type == 'badge' -%}
+                  <span class="pt-badge" {{ block.shopify_attributes }}>{{ block.settings.badge_text }}</span>
+                {%- endif -%}
+              {%- endfor -%}
+            </div>
+          {%- endif -%}
+        </div>
+      </div>
+
+    </div>
+  </section>
+  {%- endif -%}
+
+
+  <!-- ══ REVIEWS PANEL ══ -->
+  {%- if section.settings.show_reviews -%}
+  <section
+    class="pt-panel{% if default_tab == 'reviews' %} active{% endif %}"
+    id="pt-reviews-{{ section_id }}"
+    role="tabpanel"
+  >
+
+    <div class="pt-reviews-header">
+      <h2 class="pt-reviews-title">
+        {{ section.settings.reviews_heading }}
+        {%- if section.settings.show_review_count -%}
+          <span>({{ section.settings.review_count }})</span>
+        {%- endif -%}
+      </h2>
+      <div class="pt-reviews-controls">
+        {%- if section.settings.show_filter_button -%}
+          <button class="pt-btn-filter" aria-label="{{ 'general.accessibility.filter' | t | default: 'Filter reviews' }}">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="11" y1="18" x2="13" y2="18"/></svg>
+          </button>
+        {%- endif -%}
+
+        {%- if section.settings.show_sort_dropdown -%}
+          <select class="pt-sort-select" aria-label="Sort reviews">
+            <option>{{ section.settings.sort_label_latest | default: 'Latest' }}</option>
+            <option>{{ section.settings.sort_label_highest | default: 'Highest Rated' }}</option>
+            <option>{{ section.settings.sort_label_lowest | default: 'Lowest Rated' }}</option>
+            <option>{{ section.settings.sort_label_helpful | default: 'Most Helpful' }}</option>
+          </select>
+        {%- endif -%}
+
+        {%- if section.settings.show_write_review_btn -%}
+          <button class="pt-btn-write">{{ section.settings.write_review_label }}</button>
+        {%- endif -%}
+      </div>
+    </div>
+
+    <div class="pt-reviews-grid" id="pt-reviews-grid-{{ section_id }}">
+
+      {%- for block in section.blocks -%}
+        {%- if block.type == 'review' -%}
+
+          {%- assign rating = block.settings.rating -%}
+          {%- assign rating_int = rating | floor -%}
+          {%- assign rating_dec = rating | minus: rating_int -%}
+          {%- assign rating_next = rating_int | plus: 1 -%}
+
+          <article class="pt-review-card" {{ block.shopify_attributes }}>
+            <div class="pt-card-top">
+              <div class="pt-stars" aria-label="{{ rating }} out of 5 stars">
+                {%- for i in (1..5) -%}
+                  {%- if i <= rating_int -%}
+                    {{ star_full }}
+                  {%- elsif i == rating_next -%}
+                    {%- if rating_dec >= 0.5 -%}
+                      {{ star_half }}
+                    {%- else -%}
+                      {{ star_empty }}
+                    {%- endif -%}
+                  {%- else -%}
+                    {{ star_empty }}
+                  {%- endif -%}
+                {%- endfor -%}
+              </div>
+              <button class="pt-menu-dots" aria-label="Options">{{ svg_dots }}</button>
+            </div>
+
+            <p class="pt-reviewer-name">
+              {{ block.settings.reviewer_name }}
+              {%- if block.settings.verified -%}
+                <span class="pt-verified">{{ svg_check }}</span>
+              {%- endif -%}
+            </p>
+
+            <p class="pt-review-text">{{ block.settings.review_text }}</p>
+
+            {%- if block.settings.review_date != blank -%}
+              <p class="pt-review-date">{{ section.settings.review_date_prefix }} {{ block.settings.review_date }}</p>
+            {%- endif -%}
+          </article>
+
+        {%- endif -%}
+      {%- endfor -%}
+
+    </div>
+
+    {%- if section.settings.show_load_more -%}
+      <div class="pt-load-more-wrap">
+        <button class="pt-btn-load-more" id="pt-load-more-{{ section_id }}">
+          {{ section.settings.load_more_label }}
+        </button>
+      </div>
+    {%- endif -%}
+
+  </section>
+  {%- endif -%}
+
+
+  <!-- ══ FAQs PANEL ══ -->
+  {%- if section.settings.show_faq -%}
+  <section
+    class="pt-panel{% if default_tab == 'faqs' %} active{% endif %}"
+    id="pt-faqs-{{ section_id }}"
+    role="tabpanel"
+  >
+    <h2 class="pt-section-title" style="margin-bottom:20px;">{{ section.settings.faq_heading }}</h2>
+
+    <div class="pt-faq-list">
+      {%- for block in section.blocks -%}
+        {%- if block.type == 'faq_item' -%}
+          <div class="pt-faq-item{% if forloop.first and section.settings.faq_first_open %} open{% endif %}" {{ block.shopify_attributes }}>
+            <button class="pt-faq-q">
+              {{ block.settings.faq_question }}
+              <span class="pt-faq-icon">{{ svg_plus }}</span>
+            </button>
+            <div class="pt-faq-answer">
+              <div class="pt-faq-answer-inner">{{ block.settings.faq_answer }}</div>
+            </div>
+          </div>
+        {%- endif -%}
+      {%- endfor -%}
+    </div>
+
+  </section>
+  {%- endif -%}
+
+</div><!-- /pt-container -->
+
+
+<script>
+(function() {
+  var sid = {{ section_id | json }};
+
+  // ── Tab switching
+  var tabBtns   = document.querySelectorAll('#shopify-section-' + sid + ' .pt-tab-btn');
+  var tabPanels = document.querySelectorAll('#shopify-section-' + sid + ' .pt-panel');
+
+  tabBtns.forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      var target = btn.dataset.target;
+      tabBtns.forEach(function(b) {
+        b.classList.remove('active');
+        b.setAttribute('aria-selected', 'false');
+      });
+      tabPanels.forEach(function(p) { p.classList.remove('active'); });
+      btn.classList.add('active');
+      btn.setAttribute('aria-selected', 'true');
+      var panel = document.getElementById(target);
+      if (panel) panel.classList.add('active');
+    });
+  });
+
+  // ── FAQ accordion
+  document.querySelectorAll('#shopify-section-' + sid + ' .pt-faq-q').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      var item   = btn.closest('.pt-faq-item');
+      var isOpen = item.classList.contains('open');
+      document.querySelectorAll('#shopify-section-' + sid + ' .pt-faq-item').forEach(function(i) {
+        i.classList.remove('open');
+      });
+      if (!isOpen) item.classList.add('open');
+    });
+  });
+
+  // ── Load more button (hook in your reviews app here)
+  var loadMoreBtn = document.getElementById('pt-load-more-' + sid);
+  if (loadMoreBtn) {
+    loadMoreBtn.addEventListener('click', function() {
+      // Replace with your reviews app pagination logic, e.g. Okendo / Yotpo / Judge.me
+      this.textContent = 'Loading\u2026';
+      // Example placeholder:
+      setTimeout(function() {
+        loadMoreBtn.textContent = 'No more reviews';
+        loadMoreBtn.disabled = true;
+      }, 800);
+    });
+  }
+})();
+</script>
+
+
+{% schema %}
+{
+  "name": "Grow Product Tabs",
+  "tag": "div",
+  "class": "product-tabs-section",
+  "settings": [
+
+    {
+      "type": "header",
+      "content": "Layout"
+    },
+    {
+      "type": "range",
+      "id": "container_width",
+      "label": "Container max-width (px)",
+      "min": 960,
+      "max": 1600,
+      "step": 20,
+      "default": 1240
+    },
+    {
+      "type": "select",
+      "id": "default_tab",
+      "label": "Default open tab",
+      "options": [
+        { "value": "product-details", "label": "Product Details" },
+        { "value": "reviews",         "label": "Rating & Reviews" },
+        { "value": "faqs",            "label": "FAQs" }
+      ],
+      "default": "reviews"
+    },
+    {
+      "type": "range",
+      "id": "base_font_size",
+      "label": "Base font size (px)",
+      "min": 13,
+      "max": 18,
+      "step": 1,
+      "default": 15
+    },
+
+    {
+      "type": "header",
+      "content": "Colors"
+    },
+    {
+      "type": "color",
+      "id": "background_color",
+      "label": "Section background",
+      "default": "#F9F9F7"
+    },
+    {
+      "type": "color",
+      "id": "text_color",
+      "label": "Primary text",
+      "default": "#111111"
+    },
+    {
+      "type": "color",
+      "id": "muted_color",
+      "label": "Muted text",
+      "default": "#6B7280"
+    },
+    {
+      "type": "color",
+      "id": "border_color",
+      "label": "Border color",
+      "default": "#E5E7EB"
+    },
+    {
+      "type": "color",
+      "id": "star_color",
+      "label": "Star color",
+      "default": "#F5A623"
+    },
+    {
+      "type": "color",
+      "id": "accent_color",
+      "label": "Accent / button color",
+      "default": "#111111"
+    },
+
+    {
+      "type": "header",
+      "content": "Cards"
+    },
+    {
+      "type": "range",
+      "id": "card_border_radius",
+      "label": "Card border radius (px)",
+      "min": 0,
+      "max": 24,
+      "step": 2,
+      "default": 14
+    },
+    {
+      "type": "range",
+      "id": "card_gap",
+      "label": "Card gap (px)",
+      "min": 8,
+      "max": 40,
+      "step": 4,
+      "default": 20
+    },
+
+    {
+      "type": "header",
+      "content": "Tab Labels"
+    },
+    {
+      "type": "text",
+      "id": "tab_label_details",
+      "label": "Product Details tab label",
+      "default": "Product Details"
+    },
+    {
+      "type": "text",
+      "id": "tab_label_reviews",
+      "label": "Reviews tab label",
+      "default": "Rating & Reviews"
+    },
+    {
+      "type": "text",
+      "id": "tab_label_faq",
+      "label": "FAQ tab label",
+      "default": "FAQs"
+    },
+
+    {
+      "type": "header",
+      "content": "Tab Visibility"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_product_details",
+      "label": "Show Product Details tab",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "show_reviews",
+      "label": "Show Reviews tab",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "show_faq",
+      "label": "Show FAQs tab",
+      "default": true
+    },
+
+    {
+      "type": "header",
+      "content": "Product Details"
+    },
+    {
+      "type": "text",
+      "id": "details_heading",
+      "label": "Description heading",
+      "default": "About this Product"
+    },
+    {
+      "type": "richtext",
+      "id": "details_description",
+      "label": "Product description",
+      "default": "<p>Crafted for those who live at the intersection of art and everyday life, this tee is more than apparel — it's a statement. Designed by award-winning graphic artists, each print is rendered in meticulous detail using industry-leading dye processes.</p><p>The silhouette is a classic relaxed-fit unisex cut, generously sized to drape naturally on all body types.</p>"
+    },
+    {
+      "type": "text",
+      "id": "specs_heading",
+      "label": "Specifications heading",
+      "default": "Specifications"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_badges",
+      "label": "Show badges",
+      "default": true
+    },
+
+    {
+      "type": "header",
+      "content": "Reviews"
+    },
+    {
+      "type": "text",
+      "id": "reviews_heading",
+      "label": "Reviews heading",
+      "default": "All Reviews"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_review_count",
+      "label": "Show review count",
+      "default": true
+    },
+    {
+      "type": "number",
+      "id": "review_count",
+      "label": "Total review count (display only)",
+      "default": 451
+    },
+    {
+      "type": "select",
+      "id": "reviews_columns",
+      "label": "Columns (desktop)",
+      "options": [
+        { "value": "1", "label": "1 column" },
+        { "value": "2", "label": "2 columns" },
+        { "value": "3", "label": "3 columns" }
+      ],
+      "default": "2"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_filter_button",
+      "label": "Show filter button",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "show_sort_dropdown",
+      "label": "Show sort dropdown",
+      "default": true
+    },
+    {
+      "type": "text",
+      "id": "sort_label_latest",
+      "label": "Sort: Latest label",
+      "default": "Latest"
+    },
+    {
+      "type": "text",
+      "id": "sort_label_highest",
+      "label": "Sort: Highest Rated label",
+      "default": "Highest Rated"
+    },
+    {
+      "type": "text",
+      "id": "sort_label_lowest",
+      "label": "Sort: Lowest Rated label",
+      "default": "Lowest Rated"
+    },
+    {
+      "type": "text",
+      "id": "sort_label_helpful",
+      "label": "Sort: Most Helpful label",
+      "default": "Most Helpful"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_write_review_btn",
+      "label": "Show Write a Review button",
+      "default": true
+    },
+    {
+      "type": "text",
+      "id": "write_review_label",
+      "label": "Write a Review button label",
+      "default": "Write a Review"
+    },
+    {
+      "type": "text",
+      "id": "review_date_prefix",
+      "label": "Review date prefix",
+      "default": "Posted on"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_load_more",
+      "label": "Show Load More button",
+      "default": true
+    },
+    {
+      "type": "text",
+      "id": "load_more_label",
+      "label": "Load More button label",
+      "default": "Load More Reviews"
+    },
+
+    {
+      "type": "header",
+      "content": "FAQs"
+    },
+    {
+      "type": "text",
+      "id": "faq_heading",
+      "label": "FAQ section heading",
+      "default": "Frequently Asked Questions"
+    },
+    {
+      "type": "checkbox",
+      "id": "faq_first_open",
+      "label": "Open first FAQ item by default",
+      "default": true
+    }
+
+  ],
+
+  "blocks": [
+
+    {
+      "type": "spec_row",
+      "name": "Spec Row",
+      "settings": [
+        {
+          "type": "text",
+          "id": "spec_label",
+          "label": "Label",
+          "default": "Material"
+        },
+        {
+          "type": "text",
+          "id": "spec_value",
+          "label": "Value",
+          "default": "100% Organic Cotton"
+        }
+      ]
+    },
+
+    {
+      "type": "badge",
+      "name": "Badge",
+      "settings": [
+        {
+          "type": "text",
+          "id": "badge_text",
+          "label": "Badge text",
+          "default": "🌱 Organic Cotton"
+        }
+      ]
+    },
+
+    {
+      "type": "review",
+      "name": "Review",
+      "settings": [
+        {
+          "type": "text",
+          "id": "reviewer_name",
+          "label": "Reviewer name",
+          "default": "Samantha D."
+        },
+        {
+          "type": "range",
+          "id": "rating",
+          "label": "Star rating",
+          "min": 1,
+          "max": 5,
+          "step": 0.5,
+          "default": 4.5
+        },
+        {
+          "type": "checkbox",
+          "id": "verified",
+          "label": "Verified purchase",
+          "default": true
+        },
+        {
+          "type": "textarea",
+          "id": "review_text",
+          "label": "Review text",
+          "default": "I absolutely love this product! It exceeded my expectations."
+        },
+        {
+          "type": "text",
+          "id": "review_date",
+          "label": "Date (e.g. August 14, 2023)",
+          "default": "August 14, 2023"
+        }
+      ]
+    },
+
+    {
+      "type": "faq_item",
+      "name": "FAQ Item",
+      "settings": [
+        {
+          "type": "text",
+          "id": "faq_question",
+          "label": "Question",
+          "default": "What sizes are available?"
+        },
+        {
+          "type": "richtext",
+          "id": "faq_answer",
+          "label": "Answer",
+          "default": "<p>We offer sizes XS through 3XL. All items run true to size.</p>"
+        }
+      ]
+    }
+
+  ],
+
+  "presets": [
+    {
+      "name": "Grow Product Tabs",
+      "category": "Product",
+      "blocks": [
+        { "type": "spec_row", "settings": { "spec_label": "Material",    "spec_value": "100% Organic Ring-Spun Cotton (180 GSM)" } },
+        { "type": "spec_row", "settings": { "spec_label": "Fit",         "spec_value": "Relaxed Unisex — true to size" } },
+        { "type": "spec_row", "settings": { "spec_label": "Neck",        "spec_value": "Ribbed crew neck with seam tape" } },
+        { "type": "spec_row", "settings": { "spec_label": "Print Method","spec_value": "Water-based screen print" } },
+        { "type": "spec_row", "settings": { "spec_label": "Care",        "spec_value": "Machine wash cold, tumble dry low" } },
+        { "type": "spec_row", "settings": { "spec_label": "Sizes",       "spec_value": "XS · S · M · L · XL · 2XL · 3XL" } },
+        { "type": "spec_row", "settings": { "spec_label": "Origin",      "spec_value": "Ethically made in Portugal" } },
+        { "type": "badge", "settings": { "badge_text": "🌱 Organic Cotton" } },
+        { "type": "badge", "settings": { "badge_text": "♻️ Sustainable Dyes" } },
+        { "type": "badge", "settings": { "badge_text": "✅ GOTS Certified" } },
+        { "type": "badge", "settings": { "badge_text": "🤝 Fair Trade" } },
+        { "type": "review", "settings": { "reviewer_name": "Samantha D.", "rating": 4.5, "verified": true, "review_text": "\"I absolutely love this t-shirt! The design is unique and the fabric feels so comfortable. As a fellow designer, I appreciate the attention to detail. It's become my favorite go-to shirt.\"", "review_date": "August 14, 2023" } },
+        { "type": "review", "settings": { "reviewer_name": "Alex M.",    "rating": 4.0, "verified": true, "review_text": "\"The t-shirt exceeded my expectations! The colors are vibrant and the print quality is top-notch. Being a UI/UX designer myself, I'm quite picky about aesthetics, and this t-shirt definitely gets a thumbs up from me.\"", "review_date": "August 15, 2023" } },
+        { "type": "review", "settings": { "reviewer_name": "Ethan R.",   "rating": 4.5, "verified": true, "review_text": "\"This t-shirt is a must-have for anyone who appreciates good design. The minimalistic yet stylish pattern caught my eye, and the fit is perfect.\"", "review_date": "August 16, 2023" } },
+        { "type": "review", "settings": { "reviewer_name": "Olivia P.",  "rating": 4.0, "verified": true, "review_text": "\"As a UI/UX enthusiast, I value simplicity and functionality. This t-shirt not only represents those principles but also feels great to wear.\"", "review_date": "August 17, 2023" } },
+        { "type": "review", "settings": { "reviewer_name": "Liam K.",    "rating": 5.0, "verified": true, "review_text": "\"This t-shirt is a fusion of comfort and creativity. The fabric is soft, and the design speaks volumes about the designer's skill.\"", "review_date": "August 18, 2023" } },
+        { "type": "review", "settings": { "reviewer_name": "Ava H.",     "rating": 4.5, "verified": true, "review_text": "\"I'm not just wearing a t-shirt; I'm wearing a piece of design philosophy. The intricate details and thoughtful layout make this shirt a conversation starter.\"", "review_date": "August 19, 2023" } },
+        { "type": "faq_item", "settings": { "faq_question": "What sizes are available for this t-shirt?", "faq_answer": "<p>This t-shirt is available in XS, S, M, L, XL, 2XL, and 3XL. The fit is relaxed and unisex, so it runs true to size. If you prefer a more fitted look, we recommend sizing down.</p>" } },
+        { "type": "faq_item", "settings": { "faq_question": "How do I wash and care for this t-shirt?", "faq_answer": "<p>Machine wash cold on a gentle cycle and tumble dry on low heat. Avoid bleach and do not iron directly on the print. Turn inside-out before washing to preserve print vibrancy.</p>" } },
+        { "type": "faq_item", "settings": { "faq_question": "Is the print fade-resistant over time?", "faq_answer": "<p>Yes! We use water-based screen printing with UV-resistant pigments cured at high temperature. With proper care, the print maintains its richness through 50+ washes.</p>" } },
+        { "type": "faq_item", "settings": { "faq_question": "What is your return and exchange policy?", "faq_answer": "<p>We offer a hassle-free 30-day return and exchange window. Items must be unworn, unwashed, and in original packaging. Contact our support team with your order number to get started.</p>" } },
+        { "type": "faq_item", "settings": { "faq_question": "How long does shipping take?", "faq_answer": "<p>Standard shipping takes 5–7 business days domestically. Express (2–3 days) and overnight options are available at checkout. International orders arrive within 10–14 business days.</p>" } },
+        { "type": "faq_item", "settings": { "faq_question": "Is this product ethically and sustainably made?", "faq_answer": "<p>Absolutely. This shirt is made from 100% GOTS-certified organic cotton. Our production facility in Portugal is Fair Trade certified and uses biodegradable water-based inks.</p>" } }
+      ]
+    }
+  ]
+}
+{% endschema %}

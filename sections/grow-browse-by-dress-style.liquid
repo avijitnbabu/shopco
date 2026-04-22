@@ -1,0 +1,426 @@
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Satoshi:wght@400;500;700&display=swap" rel="stylesheet">
+
+<style>
+
+  .bds-outer {
+    padding: {{ section.settings.section_padding_top }}px 16px {{ section.settings.section_padding_bottom }}px;
+    background-color: {{ section.settings.page_background }};
+  }
+
+  .bds-section {
+    width: 100%;
+    max-width: 1240px;
+    margin: 0 auto;
+    background-color: {{ section.settings.container_background }};
+    border-radius: {{ section.settings.container_border_radius }}px;
+    padding: 48px 32px 40px;
+    box-sizing: border-box;
+  }
+
+  .bds-title {
+    font-family: 'Integral CF', 'Arial Black', sans-serif;
+    font-weight: 700;
+    font-size: {{ section.settings.title_font_size }}px;
+    text-transform: uppercase;
+    text-align: center;
+    color: {{ section.settings.title_color }};
+    letter-spacing: 0.5px;
+    margin: 0 0 32px 0;
+  }
+
+  .bds-grid {
+    display: flex;
+    flex-direction: column;
+    gap: {{ section.settings.card_gap }}px;
+  }
+
+  .bds-row {
+    display: flex;
+    gap: {{ section.settings.card_gap }}px;
+    width: 100%;
+  }
+
+  .bds-card {
+    position: relative;
+    border-radius: {{ section.settings.card_border_radius }}px;
+    overflow: hidden;
+    height: {{ section.settings.card_height }}px;
+    background: #ddd;
+    flex-shrink: 0;
+    display: block;
+    text-decoration: none;
+    transition: transform 0.22s ease, box-shadow 0.22s ease;
+  }
+
+  .bds-card:hover {
+    transform: scale(1.018);
+    box-shadow: 0 8px 32px rgba(0,0,0,0.12);
+  }
+
+  .bds-row-1 .card-small { width: 407px; }
+  .bds-row-1 .card-large { flex: 1; }
+  .bds-row-2 .card-large { flex: 1; }
+  .bds-row-2 .card-small { width: 407px; }
+
+  .bds-card img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center top;
+    display: block;
+  }
+
+  .bds-label {
+    font-family: 'Satoshi', sans-serif;
+    font-weight: 700;
+    font-size: {{ section.settings.label_font_size }}px;
+    color: {{ section.settings.label_color }};
+    position: absolute;
+    top: 20px;
+    left: 20px;
+    z-index: 2;
+  }
+
+  @media (max-width: 900px) {
+      .bds-card img {
+
+    object-fit: fill;
+  }
+    .bds-section { padding: 32px 20px; }
+    .bds-title   { font-size: {{ section.settings.title_font_size | minus: 8 }}px; }
+    .bds-card    { height: 220px; }
+    .bds-row-1 .card-small,
+    .bds-row-2 .card-small { width: 36%; }
+  }
+
+  @media (max-width: 600px) {
+    .bds-section  { padding: 24px 20px; border-radius: 20px; }
+    .bds-title    { font-size: 32px;padding:0 10px; margin-bottom: 20px; }
+    .bds-row      { flex-direction: column; gap: 12px; }
+    .bds-grid     { gap: 12px; }
+    .bds-card     { width: 100% !important; height: 190px !important; flex: none !important; align-self: center; }
+    .bds-label    { font-size: 16px; top: 14px; left: 14px; }
+  }
+</style>
+
+<div class="bds-outer">
+  <div class="bds-section">
+
+    {% if section.settings.title != blank %}
+      <h2 class="bds-title">{{ section.settings.title }}</h2>
+    {% endif %}
+
+    <div class="bds-grid">
+
+      {%- comment -%} ── Row 1: Card 1 (small/left) + Card 2 (large/right) ── {%- endcomment -%}
+      <div class="bds-row bds-row-1">
+
+        {%- assign block_1 = section.blocks[0] -%}
+        {%- assign block_2 = section.blocks[1] -%}
+
+        {% if block_1 %}
+          <a
+            class="bds-card card-small"
+            href="{{ block_1.settings.link }}"
+            aria-label="{{ block_1.settings.label }}"
+            {{ block_1.shopify_attributes }}
+          >
+            <span class="bds-label">{{ block_1.settings.label }}</span>
+            {% if block_1.settings.image != blank %}
+              <img
+                src="{{ block_1.settings.image | img_url: '600x' }}"
+                alt="{{ block_1.settings.image.alt | default: block_1.settings.label }}"
+                loading="lazy"
+                width="600"
+                height="289"
+              />
+            {% else %}
+              <img
+                src="{{ 'collection-1' | placeholder_svg_tag }}"
+                alt="{{ block_1.settings.label }}"
+                style="object-fit:cover;width:100%;height:100%;"
+              />
+            {% endif %}
+          </a>
+        {% endif %}
+
+        {% if block_2 %}
+          <a
+            class="bds-card card-large"
+            href="{{ block_2.settings.link }}"
+            aria-label="{{ block_2.settings.label }}"
+            {{ block_2.shopify_attributes }}
+          >
+            <span class="bds-label">{{ block_2.settings.label }}</span>
+            {% if block_2.settings.image != blank %}
+              <img
+                src="{{ block_2.settings.image | img_url: '900x' }}"
+                alt="{{ block_2.settings.image.alt | default: block_2.settings.label }}"
+                loading="lazy"
+                width="900"
+                height="289"
+              />
+            {% else %}
+              <img
+                src="{{ 'collection-2' | placeholder_svg_tag }}"
+                alt="{{ block_2.settings.label }}"
+                style="object-fit:cover;width:100%;height:100%;"
+              />
+            {% endif %}
+          </a>
+        {% endif %}
+
+      </div>
+
+      {%- comment -%} ── Row 2: Card 3 (large/left) + Card 4 (small/right) ── {%- endcomment -%}
+      <div class="bds-row bds-row-2">
+
+        {%- assign block_3 = section.blocks[2] -%}
+        {%- assign block_4 = section.blocks[3] -%}
+
+        {% if block_3 %}
+          <a
+            class="bds-card card-large"
+            href="{{ block_3.settings.link }}"
+            aria-label="{{ block_3.settings.label }}"
+            {{ block_3.shopify_attributes }}
+          >
+            <span class="bds-label">{{ block_3.settings.label }}</span>
+            {% if block_3.settings.image != blank %}
+              <img
+                src="{{ block_3.settings.image | img_url: '900x' }}"
+                alt="{{ block_3.settings.image.alt | default: block_3.settings.label }}"
+                loading="lazy"
+                width="900"
+                height="289"
+              />
+            {% else %}
+              <img
+                src="{{ 'collection-3' | placeholder_svg_tag }}"
+                alt="{{ block_3.settings.label }}"
+                style="object-fit:cover;width:100%;height:100%;"
+              />
+            {% endif %}
+          </a>
+        {% endif %}
+
+        {% if block_4 %}
+          <a
+            class="bds-card card-small"
+            href="{{ block_4.settings.link }}"
+            aria-label="{{ block_4.settings.label }}"
+            {{ block_4.shopify_attributes }}
+          >
+            <span class="bds-label">{{ block_4.settings.label }}</span>
+            {% if block_4.settings.image != blank %}
+              <img
+                src="{{ block_4.settings.image | img_url: '600x' }}"
+                alt="{{ block_4.settings.image.alt | default: block_4.settings.label }}"
+                loading="lazy"
+                width="600"
+                height="289"
+              />
+            {% else %}
+              <img
+                src="{{ 'collection-4' | placeholder_svg_tag }}"
+                alt="{{ block_4.settings.label }}"
+                style="object-fit:cover;width:100%;height:100%;"
+              />
+            {% endif %}
+          </a>
+        {% endif %}
+
+      </div>
+
+    </div>
+  </div>
+</div>
+
+{% schema %}
+{
+  "name": "Grow Browse by Style",
+  "tag": "section",
+  "class": "section-browse-dress-style",
+  "settings": [
+    {
+      "type": "header",
+      "content": "Section Content"
+    },
+    {
+      "type": "text",
+      "id": "title",
+      "label": "Section Title",
+      "default": "Browse by Dress Style"
+    },
+    {
+      "type": "header",
+      "content": "Typography"
+    },
+    {
+      "type": "range",
+      "id": "title_font_size",
+      "label": "Title Font Size (px)",
+      "min": 24,
+      "max": 60,
+      "step": 2,
+      "default": 36
+    },
+    {
+      "type": "range",
+      "id": "label_font_size",
+      "label": "Card Label Font Size (px)",
+      "min": 14,
+      "max": 32,
+      "step": 1,
+      "default": 20
+    },
+    {
+      "type": "header",
+      "content": "Colors"
+    },
+    {
+      "type": "color",
+      "id": "page_background",
+      "label": "Page Background",
+      "default": "#f8f8f8"
+    },
+    {
+      "type": "color",
+      "id": "container_background",
+      "label": "Container Background",
+      "default": "#f0f0f0"
+    },
+    {
+      "type": "color",
+      "id": "title_color",
+      "label": "Title Color",
+      "default": "#111111"
+    },
+    {
+      "type": "color",
+      "id": "label_color",
+      "label": "Card Label Color",
+      "default": "#111111"
+    },
+    {
+      "type": "header",
+      "content": "Layout"
+    },
+    {
+      "type": "range",
+      "id": "card_height",
+      "label": "Card Height — Desktop (px)",
+      "min": 180,
+      "max": 500,
+      "step": 10,
+      "default": 280
+    },
+    {
+      "type": "range",
+      "id": "card_gap",
+      "label": "Gap Between Cards (px)",
+      "min": 8,
+      "max": 40,
+      "step": 2,
+      "default": 16
+    },
+    {
+      "type": "range",
+      "id": "card_border_radius",
+      "label": "Card Border Radius (px)",
+      "min": 0,
+      "max": 40,
+      "step": 2,
+      "default": 20
+    },
+    {
+      "type": "range",
+      "id": "container_border_radius",
+      "label": "Container Border Radius (px)",
+      "min": 0,
+      "max": 40,
+      "step": 2,
+      "default": 20
+    },
+    {
+      "type": "header",
+      "content": "Spacing"
+    },
+    {
+      "type": "range",
+      "id": "section_padding_top",
+      "label": "Section Padding Top (px)",
+      "min": 0,
+      "max": 120,
+      "step": 4,
+      "default": 40
+    },
+    {
+      "type": "range",
+      "id": "section_padding_bottom",
+      "label": "Section Padding Bottom (px)",
+      "min": 0,
+      "max": 120,
+      "step": 4,
+      "default": 40
+    }
+  ],
+  "blocks": [
+    {
+      "type": "style_card",
+      "name": "Style Card",
+      "limit": 4,
+      "settings": [
+        {
+          "type": "text",
+          "id": "label",
+          "label": "Label",
+          "default": "Casual"
+        },
+        {
+          "type": "image_picker",
+          "id": "image",
+          "label": "Image"
+        },
+        {
+          "type": "url",
+          "id": "link",
+          "label": "Link URL"
+        }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "Grow Browse by Style",
+      "blocks": [
+        {
+          "type": "style_card",
+          "settings": {
+            "label": "Casual"
+          }
+        },
+        {
+          "type": "style_card",
+          "settings": {
+            "label": "Formal"
+          }
+        },
+        {
+          "type": "style_card",
+          "settings": {
+            "label": "Party"
+          }
+        },
+        {
+          "type": "style_card",
+          "settings": {
+            "label": "Gym"
+          }
+        }
+      ]
+    }
+  ]
+}
+{% endschema %}

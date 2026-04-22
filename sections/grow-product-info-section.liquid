@@ -1,0 +1,928 @@
+{% comment %}
+  product-info-section.liquid
+  Place in: sections/product-info-section.liquid
+{% endcomment %}
+
+{%- liquid
+  assign show_rating     = section.settings.show_rating
+  assign show_breadcrumb = section.settings.show_breadcrumb
+  assign atc_label       = section.settings.atc_button_label
+  assign current_variant = product.selected_or_first_available_variant
+-%}
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<style>
+@font-face {
+  font-family: 'Integral CF';
+  src: url('{{ 'IntegralCF-Bold.woff2' | asset_url }}') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+}
+
+/* ── Scoped box-sizing (no margin/padding reset to avoid Horizon conflicts) */
+#shopify-section-{{ section.id }} .pis-wrap,
+#shopify-section-{{ section.id }} .pis-wrap *,
+#shopify-section-{{ section.id }} .pis-wrap *::before,
+#shopify-section-{{ section.id }} .pis-wrap *::after {
+  box-sizing: border-box;
+}
+
+/* ── Container ──────────────────────────────────────────── */
+#shopify-section-{{ section.id }} .pis-wrap {
+  font-family: 'DM Sans', sans-serif;
+  color: #111;
+  width: 100%;
+}
+#shopify-section-{{ section.id }} .pis-container {
+  max-width: 1240px;
+  margin-left: auto;
+  margin-right: auto;
+  padding: 40px 24px;
+  width: 100%;
+}
+
+/* ── Two-column grid ────────────────────────────────────── */
+#shopify-section-{{ section.id }} .pis-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 48px;
+  align-items: start;
+  width: 100%;
+}
+
+/* ── Gallery panel ──────────────────────────────────────── */
+#shopify-section-{{ section.id }} .pis-gallery-panel {
+  width: 100%;
+  min-width: 0;
+}
+#shopify-section-{{ section.id }} .pis-gallery {
+  display: flex;
+  flex-direction: row;
+  gap: 12px;
+  align-items: flex-start;
+  width: 100%;
+}
+
+/* Thumbnails */
+#shopify-section-{{ section.id }} .pis-thumbs {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex-shrink: 0;
+  width: {{ section.settings.thumb_width_desktop }}px;
+}
+#shopify-section-{{ section.id }} .pis-thumb {
+  display: block;
+  width: {{ section.settings.thumb_width_desktop }}px;
+  height: {{ section.settings.thumb_height_desktop }}px;
+  border-radius: {{ section.settings.thumb_radius }}px;
+  background-color: {{ section.settings.image_bg_color }};
+  overflow: hidden;
+  cursor: pointer;
+  border: 2px solid transparent;
+  transition: border-color 0.2s;
+  flex-shrink: 0;
+}
+#shopify-section-{{ section.id }} .pis-thumb.is-active {
+  border-color: {{ section.settings.accent_color }};
+}
+#shopify-section-{{ section.id }} .pis-thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Main image */
+#shopify-section-{{ section.id }} .pis-main-img {
+  flex: 1;
+  min-width: 0;
+  aspect-ratio: 444 / 530;
+  background-color: {{ section.settings.image_bg_color }};
+  border-radius: {{ section.settings.main_image_radius }}px;
+  overflow: hidden;
+}
+#shopify-section-{{ section.id }} .pis-main-img img,
+#shopify-section-{{ section.id }} .pis-main-img svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* ── Info panel ─────────────────────────────────────────── */
+#shopify-section-{{ section.id }} .pis-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* Breadcrumb */
+#shopify-section-{{ section.id }} .pis-breadcrumb {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 24px;
+  margin-top: 0;
+  font-size: 13px;
+  color: #888;
+  list-style: none;
+  padding: 0;
+}
+#shopify-section-{{ section.id }} .pis-breadcrumb a {
+  color: #666;
+  text-decoration: none;
+}
+#shopify-section-{{ section.id }} .pis-breadcrumb a:hover { color: #111; }
+#shopify-section-{{ section.id }} .pis-bc-sep { color: #bbb; }
+#shopify-section-{{ section.id }} .pis-bc-current { color: #111; font-weight: 600; }
+
+/* Title */
+#shopify-section-{{ section.id }} .pis-title {
+  font-family: 'Integral CF', 'Bebas Neue', 'Arial Black', sans-serif;
+  font-size: {{ section.settings.title_font_size }}px;
+  font-weight: 700;
+  line-height: 1.05;
+  color: {{ section.settings.title_color }};
+  text-transform: uppercase;
+  margin-top: 0;
+  margin-bottom: 12px;
+  padding: 0;
+}
+
+/* Stars */
+#shopify-section-{{ section.id }} .pis-rating {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 16px;
+  margin-top: 0;
+}
+#shopify-section-{{ section.id }} .pis-stars {
+  display: flex;
+  gap: 2px;
+  align-items: center;
+}
+#shopify-section-{{ section.id }} .pis-star {
+  font-size: 20px;
+  line-height: 1;
+  color: {{ section.settings.star_color }};
+}
+#shopify-section-{{ section.id }} .pis-star-empty {
+  font-size: 20px;
+  line-height: 1;
+  color: #ddd;
+}
+#shopify-section-{{ section.id }} .pis-star-half {
+  position: relative;
+  display: inline-block;
+  font-size: 20px;
+  line-height: 1;
+  color: #ddd;
+}
+#shopify-section-{{ section.id }} .pis-star-half::before {
+  content: '★';
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 55%;
+  overflow: hidden;
+  color: {{ section.settings.star_color }};
+}
+#shopify-section-{{ section.id }} .pis-rating-score {
+  font-size: 14px;
+  font-weight: 500;
+  color: #555;
+}
+
+/* Price */
+#shopify-section-{{ section.id }} .pis-price-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 18px;
+  margin-top: 0;
+}
+#shopify-section-{{ section.id }} .pis-price {
+  font-size: {{ section.settings.price_font_size }}px;
+  font-weight: 700;
+  color: {{ section.settings.price_color }};
+  line-height: 1;
+}
+#shopify-section-{{ section.id }} .pis-compare {
+  font-size: {{ section.settings.price_font_size | minus: 6 }}px;
+  font-weight: 500;
+  color: #aaa;
+  text-decoration: line-through;
+  line-height: 1;
+}
+#shopify-section-{{ section.id }} .pis-badge {
+  display: inline-flex;
+  align-items: center;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 4px 12px;
+  border-radius: 20px;
+  background-color: {{ section.settings.badge_bg_color }};
+  color: {{ section.settings.badge_text_color }};
+  line-height: 1;
+}
+
+/* Description */
+#shopify-section-{{ section.id }} .pis-desc {
+  font-size: 14px;
+  color: #666;
+  line-height: 1.65;
+  margin-bottom: 24px;
+  margin-top: 0;
+}
+#shopify-section-{{ section.id }} .pis-desc p {
+  margin: 0;
+}
+
+/* Divider */
+#shopify-section-{{ section.id }} .pis-divider {
+  display: block;
+  width: 100%;
+  height: 1px;
+  background-color: #eee;
+  border: none;
+  margin-top: 0;
+  margin-bottom: 20px;
+}
+
+/* Option label */
+#shopify-section-{{ section.id }} .pis-opt-label {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  color: #111;
+  margin-bottom: 14px;
+  margin-top: 0;
+  padding: 0;
+}
+
+/* Swatches */
+#shopify-section-{{ section.id }} .pis-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-bottom: 20px;
+  margin-top: 0;
+  padding: 0;
+  list-style: none;
+}
+#shopify-section-{{ section.id }} .pis-swatch {
+  display: block;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  cursor: pointer;
+  position: relative;
+  flex-shrink: 0;
+  border: 3px solid transparent;
+  outline: 2.5px solid transparent;
+  outline-offset: 2px;
+  transition: outline-color 0.15s;
+  padding: 0;
+  margin: 0;
+}
+#shopify-section-{{ section.id }} .pis-swatch:hover { outline-color: #aaa; }
+#shopify-section-{{ section.id }} .pis-swatch.is-active { outline-color: #666; }
+#shopify-section-{{ section.id }} .pis-swatch.is-active::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='20 6 9 17 4 12'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 60%;
+}
+
+/* Size buttons */
+#shopify-section-{{ section.id }} .pis-sizes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 28px;
+  margin-top: 0;
+  padding: 0;
+}
+#shopify-section-{{ section.id }} .pis-size-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 22px;
+  border-radius: 50px;
+  border: 1.5px solid #ddd;
+  background-color: #fff;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 14px;
+  font-weight: 500;
+  color: #333;
+  cursor: pointer;
+  transition: border-color 0.15s, background-color 0.15s, color 0.15s;
+  line-height: 1;
+  margin: 0;
+}
+#shopify-section-{{ section.id }} .pis-size-btn:hover { border-color: #888; }
+#shopify-section-{{ section.id }} .pis-size-btn.is-active {
+  background-color: {{ section.settings.accent_color }};
+  border-color: {{ section.settings.accent_color }};
+  color: #fff;
+}
+#shopify-section-{{ section.id }} .pis-size-btn:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+  text-decoration: line-through;
+}
+
+/* Cart row */
+#shopify-section-{{ section.id }} .pis-cart-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 0;
+}
+#shopify-section-{{ section.id }} .pis-qty {
+  display: flex;
+  align-items: center;
+  background-color: #f3f3f3;
+  border-radius: 50px;
+  padding: 4px;
+  flex-shrink: 0;
+  gap: 0;
+}
+#shopify-section-{{ section.id }} .pis-qty-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border: none;
+  background-color: transparent;
+  font-size: 22px;
+  font-weight: 300;
+  line-height: 1;
+  color: #111;
+  border-radius: 50%;
+  cursor: pointer;
+  padding: 0;
+  margin: 0;
+  transition: background-color 0.15s;
+}
+#shopify-section-{{ section.id }} .pis-qty-btn:hover { background-color: #e2e2e2; }
+#shopify-section-{{ section.id }} .pis-qty-val {
+  min-width: 34px;
+  text-align: center;
+  font-size: 15px;
+  font-weight: 600;
+  color: #111;
+  padding: 0;
+}
+#shopify-section-{{ section.id }} .pis-atc-btn {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: {{ section.settings.button_padding_vertical }}px 24px;
+  background-color: {{ section.settings.button_bg_color }};
+  color: {{ section.settings.button_text_color }};
+  border: none;
+  border-radius: {{ section.settings.button_radius }}px;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.2px;
+  cursor: pointer;
+  transition: opacity 0.2s;
+  white-space: nowrap;
+  line-height: 1;
+  margin: 0;
+}
+#shopify-section-{{ section.id }} .pis-atc-btn:hover { opacity: 0.82; }
+#shopify-section-{{ section.id }} .pis-atc-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* ── Tablet ──────────────────────────────────────────────── */
+@media screen and (max-width: 1024px) {
+  #shopify-section-{{ section.id }} .pis-grid { gap: 32px; }
+  #shopify-section-{{ section.id }} .pis-thumbs { width: 90px; }
+  #shopify-section-{{ section.id }} .pis-thumb  { width: 90px; height: 100px; }
+}
+
+/* ── Mobile ──────────────────────────────────────────────── */
+@media screen and (max-width: 749px) {
+  #shopify-section-{{ section.id }} .pis-container { padding: 20px 16px; }
+  #shopify-section-{{ section.id }} .pis-grid { grid-template-columns: 1fr; gap: 24px; }
+  #shopify-section-{{ section.id }} .pis-gallery { flex-direction: column; gap: 10px; }
+  #shopify-section-{{ section.id }} .pis-main-img { width: 100%; aspect-ratio: 1 / 1; order: 1; }
+  #shopify-section-{{ section.id }} .pis-thumbs {
+    flex-direction: row;
+    width: 100%;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    order: 2;
+  }
+  #shopify-section-{{ section.id }} .pis-thumb {
+    width: {{ section.settings.thumb_width_mobile }}px;
+    height: {{ section.settings.thumb_height_mobile }}px;
+    flex-shrink: 0;
+  }
+  #shopify-section-{{ section.id }} .pis-title {
+    font-size: {{ section.settings.title_font_size | times: 0.7 | round }}px;
+  }
+  #shopify-section-{{ section.id }} .pis-price  { font-size: 22px; }
+  #shopify-section-{{ section.id }} .pis-compare { font-size: 16px; }
+}
+</style>
+
+<div class="pis-wrap">
+  <div class="pis-container">
+
+    {%- if show_breadcrumb -%}
+      <nav class="pis-breadcrumb" aria-label="Breadcrumb">
+        <a href="{{ routes.root_url }}">Home</a>
+        <span class="pis-bc-sep">›</span>
+        <a href="{{ routes.collections_url }}">Shop</a>
+        {%- if product.collections.first -%}
+          <span class="pis-bc-sep">›</span>
+          <a href="{{ product.collections.first.url }}">{{ product.collections.first.title }}</a>
+        {%- endif -%}
+        <span class="pis-bc-sep">›</span>
+        <span class="pis-bc-current">{{ product.type | default: 'T-Shirts' }}</span>
+      </nav>
+    {%- endif -%}
+
+    <div class="pis-grid">
+
+      {%- comment -%}━━━ LEFT: GALLERY ━━━{%- endcomment -%}
+      <div class="pis-gallery-panel">
+        <div class="pis-gallery">
+
+          {%- if product.images.size > 1 -%}
+            <div class="pis-thumbs">
+              {%- for img in product.images limit: 6 -%}
+                {%- assign t_alt = img.alt | default: product.title -%}
+                <div
+                  class="pis-thumb{% if forloop.first %} is-active{% endif %}"
+                  data-src="{{ img | image_url: width: 900 }}"
+                  data-srcset="{{ img | image_url: width: 450 }} 450w, {{ img | image_url: width: 900 }} 900w, {{ img | image_url: width: 1200 }} 1200w"
+                  tabindex="0"
+                  role="button"
+                  aria-label="View image {{ forloop.index }}"
+                >{{ img | image_url: width: 320 | image_tag: loading: 'lazy', alt: t_alt }}</div>
+              {%- endfor -%}
+            </div>
+          {%- endif -%}
+
+          <div class="pis-main-img">
+            {%- if product.featured_image -%}
+              {%- assign m_alt = product.featured_image.alt | default: product.title -%}
+              {%- assign m_id  = 'pis-img-' | append: section.id -%}
+              {{ product.featured_image | image_url: width: 900 | image_tag: id: m_id, loading: 'eager', alt: m_alt }}
+            {%- else -%}
+              {{ 'product-1' | placeholder_svg_tag }}
+            {%- endif -%}
+          </div>
+
+        </div>
+      </div>
+
+      {%- comment -%}━━━ RIGHT: INFO ━━━{%- endcomment -%}
+      <div class="pis-info">
+
+        <h1 class="pis-title">{{ product.title }}</h1>
+
+        {%- if show_rating -%}
+          {%- assign rv   = product.metafields.reviews.rating.value | default: 4.5 -%}
+          {%- assign rv_f = rv | floor -%}
+          {%- assign rv_c = rv | ceil -%}
+          {%- assign rv_h = false -%}
+          {%- if rv != rv_f -%}{%- assign rv_h = true -%}{%- endif -%}
+          {%- assign rc   = product.metafields.reviews.rating_count.value | default: '' -%}
+          <div class="pis-rating" aria-label="Rated {{ rv }} out of 5">
+            <div class="pis-stars" aria-hidden="true">
+              {%- for i in (1..5) -%}
+                {%- if i <= rv_f -%}
+                  <span class="pis-star">★</span>
+                {%- elsif i == rv_c and rv_h -%}
+                  <span class="pis-star-half">★</span>
+                {%- else -%}
+                  <span class="pis-star-empty">★</span>
+                {%- endif -%}
+              {%- endfor -%}
+            </div>
+            <span class="pis-rating-score">{{ rv }}/5{%- if rc != '' -%}&nbsp;({{ rc }}){%- endif -%}</span>
+          </div>
+        {%- endif -%}
+
+        <div class="pis-price-row" id="pis-prices-{{ section.id }}">
+          <span class="pis-price">{{ current_variant.price | money }}</span>
+          {%- if current_variant.compare_at_price > current_variant.price -%}
+            <span class="pis-compare">{{ current_variant.compare_at_price | money }}</span>
+            {%- if section.settings.show_discount_badge -%}
+              {%- assign disc = current_variant.compare_at_price | minus: current_variant.price | times: 100 | divided_by: current_variant.compare_at_price -%}
+              <span class="pis-badge">-{{ disc }}%</span>
+            {%- endif -%}
+          {%- endif -%}
+        </div>
+
+        {%- if product.description != blank -%}
+          <div class="pis-desc">{{ product.description }}</div>
+        {%- endif -%}
+
+        {%- form 'product', product -%}
+          <input type="hidden" name="id"       id="pis-vid-{{ section.id }}" value="{{ current_variant.id }}">
+          <input type="hidden" name="quantity" id="pis-qty-{{ section.id }}" value="1">
+
+          {%- for opt in product.options_with_values -%}
+            {%- assign oname    = opt.name | downcase -%}
+            {%- assign is_color = false -%}
+            {%- if oname == 'color' or oname == 'colour' -%}{%- assign is_color = true -%}{%- endif -%}
+
+            <div class="pis-divider"></div>
+
+            {%- if is_color -%}
+              <span class="pis-opt-label" id="pis-lbl-{{ section.id }}-{{ forloop.index }}">Select Colors</span>
+              <div class="pis-swatches" role="radiogroup" aria-labelledby="pis-lbl-{{ section.id }}-{{ forloop.index }}">
+                {%- for val in opt.values -%}
+                  {%- assign is_selected = false -%}
+                  {%- if val == opt.selected_value -%}{%- assign is_selected = true -%}{%- endif -%}
+                  <div
+                    class="pis-swatch{% if is_selected %} is-active{% endif %}"
+                    role="radio"
+                    aria-checked="{{ is_selected }}"
+                    aria-label="{{ val }}"
+                    tabindex="0"
+                    data-opt-index="{{ forloop.parentloop.index0 }}"
+                    data-opt-val="{{ val | escape }}"
+                    style="background-color:{{ val | downcase }};"
+                    title="{{ val }}"
+                  ></div>
+                {%- endfor -%}
+              </div>
+
+            {%- else -%}
+              <span class="pis-opt-label" id="pis-lbl-{{ section.id }}-{{ forloop.index }}">
+                {{ opt.name }}: <span id="pis-oval-{{ section.id }}-{{ forloop.index }}">{{ opt.selected_value }}</span>
+              </span>
+              <div class="pis-sizes" role="radiogroup" aria-labelledby="pis-lbl-{{ section.id }}-{{ forloop.index }}">
+                {%- for val in opt.values -%}
+                  {%- assign is_sel = false -%}
+                  {%- if val == opt.selected_value -%}{%- assign is_sel = true -%}{%- endif -%}
+                  <button
+                    type="button"
+                    class="pis-size-btn{% if is_sel %} is-active{% endif %}"
+                    role="radio"
+                    aria-checked="{{ is_sel }}"
+                    data-opt-index="{{ forloop.parentloop.index0 }}"
+                    data-opt-val="{{ val | escape }}"
+                  >{{ val }}</button>
+                {%- endfor -%}
+              </div>
+            {%- endif -%}
+
+          {%- endfor -%}
+
+          <div class="pis-divider"></div>
+
+          <div class="pis-cart-row">
+            <div class="pis-qty">
+              <button type="button" class="pis-qty-btn" data-dir="-1" aria-label="Decrease quantity">−</button>
+              <span class="pis-qty-val" id="pis-qval-{{ section.id }}" aria-live="polite">1</span>
+              <button type="button" class="pis-qty-btn" data-dir="1"  aria-label="Increase quantity">+</button>
+            </div>
+            <button
+              type="submit"
+              name="add"
+              class="pis-atc-btn"
+              {% unless current_variant.available %}disabled{% endunless %}
+            >
+              {%- if current_variant.available -%}{{ atc_label }}{%- else -%}Sold Out{%- endif -%}
+            </button>
+          </div>
+
+        {%- endform -%}
+
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var sid      = '{{ section.id }}';
+  var root     = document.getElementById('shopify-section-' + sid);
+  if (!root) return;
+
+  var variants   = {{ product.variants | json }};
+  var selOpts    = [{% for opt in product.options_with_values %}{{ opt.selected_value | json }}{% unless forloop.last %},{% endunless %}{% endfor %}];
+  var mainImg    = root.querySelector('#pis-img-' + sid);
+  var vidInput   = root.querySelector('#pis-vid-' + sid);
+  var qtyInput   = root.querySelector('#pis-qty-' + sid);
+  var qtyDisplay = root.querySelector('#pis-qval-' + sid);
+  var atcBtn     = root.querySelector('.pis-atc-btn');
+  var priceEl    = root.querySelector('.pis-price');
+  var compareEl  = root.querySelector('.pis-compare');
+  var badgeEl    = root.querySelector('.pis-badge');
+
+  function money(cents) {
+    if (window.Shopify && Shopify.formatMoney) return Shopify.formatMoney(cents, '{{ shop.money_format }}');
+    return '$' + (cents / 100).toFixed(2);
+  }
+
+  function findVariant() {
+    return variants.find(function (v) {
+      return selOpts.every(function (val, i) { return v['option' + (i + 1)] === val; });
+    });
+  }
+
+  function applyVariant(v) {
+    if (!v) {
+      if (atcBtn) { atcBtn.disabled = true; atcBtn.textContent = 'Unavailable'; }
+      return;
+    }
+    if (vidInput) vidInput.value = v.id;
+    if (priceEl)  priceEl.innerHTML = money(v.price);
+    if (v.compare_at_price && v.compare_at_price > v.price) {
+      if (compareEl) { compareEl.innerHTML = money(v.compare_at_price); compareEl.style.display = ''; }
+      if (badgeEl) {
+        badgeEl.textContent = '-' + Math.round((v.compare_at_price - v.price) / v.compare_at_price * 100) + '%';
+        badgeEl.style.display = '';
+      }
+    } else {
+      if (compareEl) compareEl.style.display = 'none';
+      if (badgeEl)   badgeEl.style.display   = 'none';
+    }
+    if (atcBtn) {
+      atcBtn.disabled     = !v.available;
+      atcBtn.textContent  = v.available ? '{{ atc_label | escape }}' : 'Sold Out';
+    }
+    if (window.history && history.replaceState) {
+      var u = new URL(location.href);
+      u.searchParams.set('variant', v.id);
+      history.replaceState({}, '', u.toString());
+    }
+  }
+
+  function handleOption(el) {
+    var idx = parseInt(el.dataset.optIndex, 10);
+    var val = el.dataset.optVal;
+    if (isNaN(idx) || !val) return;
+    selOpts[idx] = val;
+    var group = el.closest('.pis-swatches, .pis-sizes');
+    if (group) {
+      group.querySelectorAll('.pis-swatch, .pis-size-btn').forEach(function (b) {
+        b.classList.remove('is-active');
+        b.setAttribute('aria-checked', 'false');
+      });
+      el.classList.add('is-active');
+      el.setAttribute('aria-checked', 'true');
+    }
+    var lbl = root.querySelector('#pis-oval-' + sid + '-' + (idx + 1));
+    if (lbl) lbl.textContent = val;
+    applyVariant(findVariant());
+  }
+
+  root.addEventListener('click', function (e) {
+    var el = e.target.closest('.pis-swatch, .pis-size-btn');
+    if (el) handleOption(el);
+    var qb = e.target.closest('.pis-qty-btn');
+    if (qb) {
+      var q = parseInt(qtyDisplay ? qtyDisplay.textContent : 1, 10) || 1;
+      q = Math.min(99, Math.max(1, q + parseInt(qb.dataset.dir, 10)));
+      if (qtyDisplay) qtyDisplay.textContent = q;
+      if (qtyInput)   qtyInput.value = q;
+    }
+  });
+
+  root.addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    var el = e.target.closest('.pis-swatch');
+    if (el) { e.preventDefault(); handleOption(el); }
+  });
+
+  root.querySelectorAll('.pis-thumb').forEach(function (t) {
+    function go() {
+      root.querySelectorAll('.pis-thumb').forEach(function (x) { x.classList.remove('is-active'); });
+      t.classList.add('is-active');
+      if (mainImg && t.dataset.src) {
+        mainImg.src = t.dataset.src;
+        if (t.dataset.srcset) mainImg.srcset = t.dataset.srcset;
+        mainImg.removeAttribute('sizes');
+      }
+    }
+    t.addEventListener('click', go);
+    t.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
+  });
+}());
+</script>
+
+{% schema %}
+{
+  "name": "Grow Product Info",
+  "tag": "section",
+  "class": "product-info-section",
+  "settings": [
+    {
+      "type": "header",
+      "content": "Gallery"
+    },
+    {
+      "type": "color",
+      "id": "image_bg_color",
+      "label": "Image background color",
+      "default": "#f2f2f0"
+    },
+    {
+      "type": "range",
+      "id": "main_image_radius",
+      "label": "Main image border radius (px)",
+      "min": 0,
+      "max": 40,
+      "step": 2,
+      "default": 20
+    },
+    {
+      "type": "range",
+      "id": "thumb_width_desktop",
+      "label": "Thumbnail width – desktop (px)",
+      "min": 60,
+      "max": 200,
+      "step": 2,
+      "default": 152
+    },
+    {
+      "type": "range",
+      "id": "thumb_height_desktop",
+      "label": "Thumbnail height – desktop (px)",
+      "min": 60,
+      "max": 220,
+      "step": 2,
+      "default": 168
+    },
+    {
+      "type": "range",
+      "id": "thumb_width_mobile",
+      "label": "Thumbnail width – mobile (px)",
+      "min": 60,
+      "max": 160,
+      "step": 2,
+      "default": 112
+    },
+    {
+      "type": "range",
+      "id": "thumb_height_mobile",
+      "label": "Thumbnail height – mobile (px)",
+      "min": 60,
+      "max": 160,
+      "step": 2,
+      "default": 106
+    },
+    {
+      "type": "range",
+      "id": "thumb_radius",
+      "label": "Thumbnail border radius (px)",
+      "min": 0,
+      "max": 24,
+      "step": 2,
+      "default": 12
+    },
+    {
+      "type": "header",
+      "content": "Product Info"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_breadcrumb",
+      "label": "Show breadcrumb",
+      "default": true
+    },
+    {
+      "type": "color",
+      "id": "title_color",
+      "label": "Title color",
+      "default": "#111111"
+    },
+    {
+      "type": "range",
+      "id": "title_font_size",
+      "label": "Title font size – desktop (px)",
+      "min": 18,
+      "max": 56,
+      "step": 2,
+      "default": 32
+    },
+    {
+      "type": "checkbox",
+      "id": "show_rating",
+      "label": "Show star rating",
+      "default": true,
+      "info": "Reads from product metafield reviews.rating. Falls back to 4.5 if not set."
+    },
+    {
+      "type": "color",
+      "id": "star_color",
+      "label": "Star color",
+      "default": "#f5a623"
+    },
+    {
+      "type": "range",
+      "id": "price_font_size",
+      "label": "Price font size (px)",
+      "min": 18,
+      "max": 48,
+      "step": 2,
+      "default": 28
+    },
+    {
+      "type": "color",
+      "id": "price_color",
+      "label": "Price color",
+      "default": "#111111"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_discount_badge",
+      "label": "Show discount % badge",
+      "default": true
+    },
+    {
+      "type": "color",
+      "id": "badge_bg_color",
+      "label": "Badge background color",
+      "default": "#ffe4e4"
+    },
+    {
+      "type": "color",
+      "id": "badge_text_color",
+      "label": "Badge text color",
+      "default": "#d0302f"
+    },
+    {
+      "type": "header",
+      "content": "Add to Cart Button"
+    },
+    {
+      "type": "text",
+      "id": "atc_button_label",
+      "label": "Button label",
+      "default": "Add to Cart"
+    },
+    {
+      "type": "color",
+      "id": "button_bg_color",
+      "label": "Button background color",
+      "default": "#111111"
+    },
+    {
+      "type": "color",
+      "id": "button_text_color",
+      "label": "Button text color",
+      "default": "#ffffff"
+    },
+    {
+      "type": "range",
+      "id": "button_radius",
+      "label": "Button border radius (px)",
+      "min": 0,
+      "max": 50,
+      "step": 2,
+      "default": 50
+    },
+    {
+      "type": "range",
+      "id": "button_padding_vertical",
+      "label": "Button vertical padding (px)",
+      "min": 8,
+      "max": 24,
+      "step": 2,
+      "default": 14
+    },
+    {
+      "type": "header",
+      "content": "Accent"
+    },
+    {
+      "type": "color",
+      "id": "accent_color",
+      "label": "Selected swatch / pill color",
+      "default": "#111111"
+    }
+  ],
+  "presets": [
+    {
+      "name": "Grow Product Info"
+    }
+  ]
+}
+{% endschema %}

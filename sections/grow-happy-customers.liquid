@@ -1,0 +1,435 @@
+<link rel="preconnect" href="https://fonts.cdnfonts.com" crossorigin>
+<link href="https://fonts.cdnfonts.com/css/satoshi" rel="stylesheet">
+
+<style>
+  
+  .hc-section {
+    font-family: 'Satoshi', sans-serif;
+    background: #ffffff;
+    padding: 64px 0 72px;
+    overflow: hidden;
+  }
+
+  .hc-inner {
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 0;
+  }
+
+  /* Header Row */
+  .hc-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 36px;
+  }
+
+  .hc-title {
+    font-family: 'Integral CF', 'Arial Black', sans-serif;
+    font-weight: 700;
+    font-size: clamp(32px, 4vw, 48px);
+    line-height: 1.05;
+    letter-spacing: -0.01em;
+    color: #000000;
+    text-transform: uppercase;
+    margin: 0;
+  }
+
+  /* Arrow Buttons */
+  .hc-arrows {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding-top: 8px;
+    flex-shrink: 0;
+  }
+
+  .hc-arrow {
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 0;
+    width: 36px;
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: opacity 0.2s ease;
+  }
+
+  .hc-arrow:hover {
+    opacity: 0.5;
+  }
+
+  .hc-arrow svg {
+    width: 28px;
+    height: 28px;
+    stroke: #000;
+    stroke-width: 2;
+    fill: none;
+  }
+
+  /* Carousel Track */
+  .hc-carousel-wrapper {
+    overflow: hidden;
+    margin: 0 -48px;
+    padding: 0 48px;
+  }
+
+  .hc-track {
+    display: flex;
+    gap: 20px;
+    transition: transform 0.45s cubic-bezier(0.4, 0, 0.2, 1);
+    will-change: transform;
+  }
+
+  /* Review Card */
+  .hc-card {
+    flex: 0 0 400px;
+    width: 400px;
+    height: 240px;
+    min-width: 0;
+    background: #ffffff;
+    border: 1.5px solid #e8e8e8;
+    border-radius: 16px;
+    padding: 28px 24px 32px;
+    box-sizing: border-box;
+    transition: border-color 0.2s ease;
+    overflow: hidden;
+  }
+
+  .hc-card:hover {
+    border-color: #c8c8c8;
+  }
+
+  /* Stars */
+  .hc-stars {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 16px;
+  }
+
+  .hc-star {
+    color: #FFC633;
+    font-size: 20px;
+    line-height: 1;
+  }
+
+  /* Author Row */
+  .hc-author-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+
+  .hc-author-name {
+    font-family: 'Satoshi', sans-serif;
+    font-weight: 700;
+    font-size: 15px;
+    color: #000000;
+    margin: 0;
+    line-height: 1;
+  }
+
+  .hc-verified {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+  }
+
+  .hc-verified svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  /* Review Text */
+  .hc-review-text {
+    font-family: 'Satoshi', sans-serif;
+    font-weight: 400;
+    font-size: 14px;
+    line-height: 1.6;
+    color: #333333;
+    margin: 0;
+  }
+
+  /* ─── Mobile ─── */
+  @media (max-width: 768px) {
+    .hc-inner {
+      padding: 0 20px;
+    }
+
+    .hc-section {
+      padding: 48px 0 56px;
+    }
+
+    .hc-title {
+      font-size: clamp(1.75rem, 8vw, 2.5rem);
+      max-width: 68%;
+    }
+
+    .hc-header {
+      align-items: flex-start;
+      margin-bottom: 28px;
+    }
+
+    .hc-arrows {
+      padding-top: 4px;
+    }
+
+    .hc-arrow svg {
+      width: 24px;
+      height: 24px;
+    }
+
+    .hc-carousel-wrapper {
+      margin: 0 -20px;
+      padding: 0 20px;
+    }
+
+    .hc-card {
+      flex: 0 0 min(400px, calc(100vw - 60px));
+      width: min(400px, calc(100vw - 60px));
+      height: 240px;
+    }
+
+    .hc-star {
+      font-size: 22px;
+    }
+
+    .hc-review-text {
+      font-size: 15px;
+    }
+  }
+
+  @media (min-width: 769px) and (max-width: 1024px) {
+    .hc-card {
+      flex: 0 0 calc((100% - 20px) / 2);
+    }
+  }
+</style>
+
+<section class="hc-section" id="happy-customers-{{ section.id }}">
+  <div class="hc-inner">
+
+    <div class="hc-header">
+      <h2 class="hc-title">{{ section.settings.title }}</h2>
+      <div class="hc-arrows">
+        <button class="hc-arrow hc-prev" aria-label="Previous reviews">
+          
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+<path d="M9.70406 4.4541L2.95406 11.2041C2.84918 11.3086 2.76597 11.4328 2.70919 11.5696C2.6524 11.7063 2.62317 11.8529 2.62317 12.001C2.62317 12.149 2.6524 12.2957 2.70919 12.4324C2.76597 12.5691 2.84918 12.6933 2.95406 12.7979L9.70406 19.5479C9.91541 19.7592 10.2021 19.8779 10.5009 19.8779C10.7998 19.8779 11.0865 19.7592 11.2978 19.5479C11.5092 19.3365 11.6279 19.0499 11.6279 18.751C11.6279 18.4521 11.5092 18.1654 11.2978 17.9541L6.46875 13.125L20.25 13.125C20.5484 13.125 20.8345 13.0065 21.0455 12.7955C21.2565 12.5846 21.375 12.2984 21.375 12C21.375 11.7017 21.2565 11.4155 21.0455 11.2045C20.8345 10.9936 20.5484 10.875 20.25 10.875L6.46875 10.875L11.2988 6.04598C11.5101 5.83463 11.6288 5.54799 11.6288 5.2491C11.6288 4.95022 11.5101 4.66357 11.2988 4.45223C11.0874 4.24088 10.8008 4.12215 10.5019 4.12215C10.203 4.12215 9.91634 4.24088 9.705 4.45223L9.70406 4.4541Z" fill="black"/>
+</svg>
+
+        </button>
+        <button class="hc-arrow hc-next" aria-label="Next reviews">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+<path d="M14.2959 4.4541L21.0459 11.2041C21.1508 11.3086 21.234 11.4328 21.2908 11.5696C21.3476 11.7063 21.3768 11.8529 21.3768 12.001C21.3768 12.149 21.3476 12.2957 21.2908 12.4324C21.234 12.5691 21.1508 12.6933 21.0459 12.7979L14.2959 19.5479C14.0846 19.7592 13.7979 19.8779 13.4991 19.8779C13.2002 19.8779 12.9135 19.7592 12.7022 19.5479C12.4908 19.3365 12.3721 19.0499 12.3721 18.751C12.3721 18.4521 12.4908 18.1654 12.7022 17.9541L17.5313 13.125L3.75 13.125C3.45163 13.125 3.16548 13.0065 2.9545 12.7955C2.74353 12.5846 2.625 12.2984 2.625 12C2.625 11.7017 2.74353 11.4155 2.95451 11.2045C3.16548 10.9936 3.45163 10.875 3.75 10.875L17.5313 10.875L12.7013 6.04598C12.4899 5.83463 12.3712 5.54799 12.3712 5.2491C12.3712 4.95022 12.4899 4.66357 12.7013 4.45223C12.9126 4.24088 13.1992 4.12215 13.4981 4.12215C13.797 4.12215 14.0837 4.24088 14.295 4.45223L14.2959 4.4541Z" fill="black"/>
+</svg>
+
+        </button>
+      </div>
+    </div>
+
+    <div class="hc-carousel-wrapper">
+      <div class="hc-track" id="hc-track-{{ section.id }}">
+
+        {% for block in section.blocks %}
+          {% if block.type == 'review' %}
+            <div class="hc-card" {{ block.shopify_attributes }}>
+
+              <div class="hc-stars">
+                {% assign rating = block.settings.rating | default: 5 %}
+                {% for i in (1..5) %}
+                  {% if i <= rating %}
+                    <span class="hc-star">★</span>
+                  {% else %}
+                    <span class="hc-star" style="color:#e0e0e0;">★</span>
+                  {% endif %}
+                {% endfor %}
+              </div>
+
+              <div class="hc-author-row">
+                <p class="hc-author-name">{{ block.settings.author_name }}</p>
+                {% if block.settings.verified %}
+                  <span class="hc-verified" title="Verified Buyer">
+                    <svg viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+                      <circle cx="10" cy="10" r="10" fill="#28a745"/>
+                      <path d="M6 10.5L8.5 13L14 8" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                  </span>
+                {% endif %}
+              </div>
+
+              <p class="hc-review-text">{{ block.settings.review_text }}</p>
+
+            </div>
+          {% endif %}
+        {% endfor %}
+
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<script>
+  (function () {
+    const section = document.getElementById('happy-customers-{{ section.id }}');
+    const track = document.getElementById('hc-track-{{ section.id }}');
+    const prevBtn = section.querySelector('.hc-prev');
+    const nextBtn = section.querySelector('.hc-next');
+    const AUTOPLAY_DELAY = 3000;
+
+    const originalCards = Array.from(track.querySelectorAll('.hc-card'));
+
+    // Clone for infinite loop
+    originalCards.forEach(card => track.appendChild(card.cloneNode(true)));
+    originalCards.forEach(card => track.insertBefore(card.cloneNode(true), track.firstChild));
+
+    const cloneOffset = originalCards.length;
+    let index = cloneOffset;
+    let autoTimer = null;
+
+    function cardWidth() {
+      const card = track.querySelector('.hc-card');
+      const gap = parseFloat(getComputedStyle(track).gap) || 20;
+      return card.offsetWidth + gap;
+    }
+
+    function setIndex(i, animate) {
+      index = i;
+      track.style.transition = animate ? 'transform 0.45s cubic-bezier(0.4, 0, 0.2, 1)' : 'none';
+      track.style.transform = `translateX(-${index * cardWidth()}px)`;
+    }
+
+    setIndex(cloneOffset, false);
+
+    track.addEventListener('transitionend', () => {
+      const realEnd = cloneOffset + originalCards.length;
+      if (index >= realEnd) setIndex(cloneOffset, false);
+      if (index < cloneOffset) setIndex(realEnd - 1, false);
+    });
+
+    function slide(dir) {
+      setIndex(index + dir, true);
+      resetAutoplay();
+    }
+
+    function startAutoplay() {
+      autoTimer = setInterval(() => setIndex(index + 1, true), AUTOPLAY_DELAY);
+    }
+
+    function resetAutoplay() {
+      clearInterval(autoTimer);
+      startAutoplay();
+    }
+
+    prevBtn.addEventListener('click', () => slide(-1));
+    nextBtn.addEventListener('click', () => slide(1));
+    window.addEventListener('resize', () => setIndex(index, false));
+
+    let startX = 0;
+    track.addEventListener('touchstart', e => { startX = e.touches[0].clientX; }, { passive: true });
+    track.addEventListener('touchend', e => {
+      const diff = startX - e.changedTouches[0].clientX;
+      if (Math.abs(diff) > 50) slide(diff > 0 ? 1 : -1);
+    }, { passive: true });
+
+    startAutoplay();
+  })();
+</script>
+
+{% schema %}
+{
+  "name": "Grow Happy Customers",
+  "tag": "section",
+  "class": "section-happy-customers",
+  "settings": [
+    {
+      "type": "text",
+      "id": "title",
+      "label": "Section Title",
+      "default": "OUR HAPPY CUSTOMERS"
+    }
+  ],
+  "blocks": [
+    {
+      "type": "review",
+      "name": "Review",
+      "settings": [
+        {
+          "type": "range",
+          "id": "rating",
+          "label": "Star Rating",
+          "min": 1,
+          "max": 5,
+          "step": 1,
+          "default": 5
+        },
+        {
+          "type": "text",
+          "id": "author_name",
+          "label": "Author Name",
+          "default": "Sarah M."
+        },
+        {
+          "type": "checkbox",
+          "id": "verified",
+          "label": "Verified Buyer",
+          "default": true
+        },
+        {
+          "type": "textarea",
+          "id": "review_text",
+          "label": "Review Text",
+          "default": "I'm blown away by the quality and style of the clothes I received. Every piece I've bought has exceeded my expectations."
+        }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "Grow Happy Customers",
+      "blocks": [
+        {
+          "type": "review",
+          "settings": {
+            "rating": 5,
+            "author_name": "Sarah M.",
+            "verified": true,
+            "review_text": "\"I'm blown away by the quality and style of the clothes I received from Shop.co. From casual wear to elegant dresses, every piece I've bought has exceeded my expectations.\""
+          }
+        },
+        {
+          "type": "review",
+          "settings": {
+            "rating": 5,
+            "author_name": "Alex K.",
+            "verified": true,
+            "review_text": "\"Finding clothes that align with my personal style used to be a challenge until I discovered Shop.co. The range of options they offer is truly remarkable, catering to a variety of tastes and occasions.\""
+          }
+        },
+        {
+          "type": "review",
+          "settings": {
+            "rating": 5,
+            "author_name": "James L.",
+            "verified": true,
+            "review_text": "\"As someone who's always on the lookout for unique fashion pieces, I'm thrilled to have stumbled upon Shop.co. The selection of clothes is not only diverse but also on-point with the latest trends.\""
+          }
+        },
+        {
+          "type": "review",
+          "settings": {
+            "rating": 5,
+            "author_name": "Mooen G.",
+            "verified": true,
+            "review_text": "\"As someone who's always on the lookout for unique fashion pieces, I'm thrilled to have stumbled upon Shop.co. The selection of clothes is not only diverse but also on-point with the latest trends.\""
+          }
+        }
+      ]
+    }
+  ]
+}
+{% endschema %}
